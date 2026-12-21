@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { FULL_MASK, popcount, maskLetters } from '../core/worlds.js';
 import { findBeamByEnds } from '../core/beams.js';
-import { createSolver } from '../core/strategy.js';
+import { createSolver, entropyTrap, reachableSets, splitEntropy } from '../core/strategy.js';
 import { LEVELS } from '../core/levels.js';
 import { createContext, solverFor } from '../core/session.js';
 
@@ -113,4 +113,27 @@ test('78 of the 82 first beams keep a three-shot win; 4 already lose', () => {
   const costs = solver.allowed.map((id) => solver.evaluate(FULL_MASK, id).cost);
   assert.equal(costs.filter((c) => c === 3).length, 78);
   assert.equal(costs.filter((c) => c === 4).length, 4);
+});
+
+test('the guided second step is an entropy trap: 14 of the 50 most even splits lose', () => {
+  const mask = FULL_MASK & ctx.masks[A].get(1);
+  assert.equal(maskLetters(mask), 'CDEFKL');
+  const { bits, ties, losing } = entropyTrap(solver, mask);
+  assert.equal(ties.length, 50);
+  assert.equal(losing.length, 14);
+  assert.ok(Math.abs(bits - splitEntropy([3, 2, 1])) < 1e-12);
+  for (const id of ties) {
+    const sizes = [...solver.split(mask, id).values()].map(popcount).sort();
+    assert.deepEqual(sizes, [1, 2, 3], ctx.beams[id].key);
+  }
+  // Same sizes, same information: only the depth of the groups tells them apart.
+  for (const id of losing) assert.ok(solver.evaluate(mask, id).cost > solver.depth(mask));
+  assert.ok(!losing.includes(B), 'the guided beam is one that still wins');
+});
+
+test('in 6 of the 842 unsolved reachable states, some max-entropy beam loses', () => {
+  const states = reachableSets(solver, FULL_MASK);
+  assert.equal(states.length, 842);
+  assert.equal(states.filter((m) => entropyTrap(solver, m).losing.length > 0).length, 6);
+  assert.equal(entropyTrap(solver, FULL_MASK).losing.length, 0, 'no max-entropy first beam loses');
 });

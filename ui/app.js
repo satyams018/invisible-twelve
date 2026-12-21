@@ -22,6 +22,7 @@ import {
   machineQuestion,
 } from '../core/session.js';
 import { signatureGroups, countSeparatingSets } from '../core/design.js';
+import { entropyTrap } from '../core/strategy.js';
 import { cubeSVG, layersSVG } from './iso.js';
 import { shortcutHint } from './shortcuts.js';
 import { freshView, gameLink } from './view-state.js';
@@ -236,6 +237,13 @@ function deskPlay() {
     'Now the short beam from (0,0,1) to (1,0,0). Look at how it splits what is left before you fire.',
     'One more. The beam from (0,1,1) to (1,1,0) gives a different reading for each of the three that remain.',
   ][app.game.history.length];
+  // Only the second guided step shows this, so only it pays for the count.
+  // It gives numbers, not names: marking the losing beams would be an answer key.
+  let trapNote = '';
+  if (app.tour && app.game.history.length === 1) {
+    const { ties, losing } = entropyTrap(solver, st.mask);
+    if (losing.length) trapNote = ` ${ties.length} beams split these ${st.count} as evenly as possible, yet ${losing.length} of them still lose.`;
+  }
 
   const verdict = st.canForce
     ? `<p class="verdict safe">You can still force a single answer in ${st.shotsLeft} ${st.shotsLeft === 1 ? 'shot' : 'shots'}.</p>`
@@ -262,7 +270,7 @@ function deskPlay() {
       <span><span class="num">${st.shotsLeft}</span><span class="what">${st.shotsLeft === 1 ? 'shot' : 'shots'} left</span></span>
     </div>
     ${verdict}
-    ${app.tour && tourText ? `<p class="guide">${tourText}</p>` : `<p class="muted small">${esc(level.blurb)}</p>`}
+    ${app.tour && tourText ? `<p class="guide">${tourText}${trapNote}</p>` : `<p class="muted small">${esc(level.blurb)}</p>`}
     <ul class="beams" aria-label="Beams to try">${list}</ul>
     <details class="all-beams"><summary>Every legal beam (${solver.allowed.length})</summary>
       <label class="visually-hidden" for="beam-select">Choose any beam</label>

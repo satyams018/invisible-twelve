@@ -11,10 +11,14 @@ Changes made to the original build plan, and what is still open.
 - **Entropy is not enough.** Measured: in 6 of 842 reachable states, a max-entropy beam is worst-case suboptimal. This is a concrete reason the game uses exact minimax, and a good line for the demo.
 - **Suggestion list is not an answer key.** The desk shows about 7 beams spread from best to worst, ordered by position rather than by quality. The "Show a best beam" hint is a separate, explicit request.
 
+## Done since the plan
+
+- Public repo with GitHub Pages; the README links the live site.
+- A 79 s demo recorded from the live UI (`docs/demo.mp4`).
+- The "what if" toggle on the reveal (`counterfactual` in `core/session.js`).
+- The entropy result is shown on the guided case's second step and checked in `test/strategy.test.js`.
+
 ## Still open (in priority order)
 
-1. Push to a public GitHub repo and enable Pages, then fill the links at the top of the README.
-2. Record a 60–75 s demo: swap → guided win → deliberate loss → "Did the machine cheat?" → rewind → print preview.
-3. Human test: two people who haven't seen it play the guided case without help. Record what confused them.
-4. Edit the "How AI tools were used" section of the README so it accurately describes your own process.
-5. Optional, if time allows: a counterfactual "what if the machine had answered differently" toggle on the reveal.
+1. Human test: two people who haven't seen it play the guided case without help. Record what confused them.
+2. Edit the "How AI tools were used" section of the README so it accurately describes your own process.
