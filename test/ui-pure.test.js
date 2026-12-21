@@ -9,6 +9,7 @@ import { strategyTree } from '../core/strategy.js';
 import { createContext, solverFor } from '../core/session.js';
 import { project, cubeSVG, layersSVG } from '../ui/iso.js';
 import { shortcutHint } from '../ui/shortcuts.js';
+import { freshView, gameLink } from '../ui/view-state.js';
 
 const ctx = createContext();
 
@@ -16,6 +17,23 @@ test('shortcutHint names the keys bound on the play and reverse screens only', (
   assert.match(shortcutHint('play'), /F fires.*U undoes/);
   assert.match(shortcutHint('reverse'), /0 to 3.*U undoes/);
   for (const screen of ['intro', 'reveal', 'design']) assert.equal(shortcutHint(screen), '');
+});
+
+test('freshView clears every per-game field, keeps what it is given, and shares no arrays', () => {
+  const view = freshView();
+  for (const key of ['selected', 'hint', 'original', 'secret', 'error', 'conflict', 'branch']) assert.equal(view[key], null, key);
+  assert.deepEqual(view.pins, []);
+  assert.equal(view.tour || view.swapped || view.countForMe, false);
+  for (const key of ['screen', 'game', 'levelId', 'design']) assert.ok(!(key in view), `${key} is not per-game view state`);
+  assert.equal(freshView({ original: 'v1;classic;play;' }).original, 'v1;classic;play;');
+  assert.equal(freshView({ original: 'x' }).branch, null);
+  assert.notEqual(freshView().pins, freshView().pins);
+});
+
+test('gameLink replaces whatever hash the page has with the game transcript', () => {
+  const t = 'v1;classic;play;000-011-022:1';
+  assert.equal(gameLink('http://127.0.0.1:8000/#desk', t), 'http://127.0.0.1:8000/#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1');
+  assert.equal(gameLink('https://example.org/twelve/index.html?x=1', t), 'https://example.org/twelve/index.html?x=1#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1');
 });
 
 test('the projection keeps every pair of cell centres at least half a cell apart', () => {
