@@ -19,9 +19,11 @@ import {
   ContradictionError,
   counterfactual,
   alternativeReadings,
+  machineQuestion,
 } from '../core/session.js';
 import { signatureGroups, countSeparatingSets } from '../core/design.js';
 import { cubeSVG, layersSVG } from './iso.js';
+import { shortcutHint } from './shortcuts.js';
 
 const ctx = createContext();
 const { worlds, beams } = ctx;
@@ -271,6 +273,7 @@ function deskPlay() {
       <button type="button" data-action="hint">Show a best beam</button>
       <button type="button" data-action="undo" ${app.game.history.length ? '' : 'disabled'}>Undo</button>
     </div>
+    <p class="small muted">${shortcutHint('play')}</p>
     ${shotLog(app.game)}
     ${app.original ? `<p class="small muted">You rewound an earlier game. <button type="button" data-action="restore">Put the original back</button></p>` : ''}`;
 }
@@ -374,7 +377,6 @@ function pairFigure(a, b, beam) {
 
 function deskReverse() {
   const st = status(ctx, app.game);
-  const solver = solverFor(ctx, app.levelId);
   const head = `<h2>Play the machine</h2>`;
   if (st.solved) {
     return `${head}<p class="lede">Your card is ${LETTERS[maskMembers(st.mask)[0]]}. I needed ${app.game.history.length} ${app.game.history.length === 1 ? 'beam' : 'beams'}.</p>
@@ -385,8 +387,7 @@ function deskReverse() {
     return `${head}<p class="lede">Out of beams with ${st.count} cards still possible: ${maskMembers(st.mask).map((m) => LETTERS[m]).join(' ')}.</p>${shotLog(app.game)}
       <div class="row"><button type="button" class="primary" data-action="start-reverse">Start again</button></div>`;
   }
-  const ask = solver.bestBeams(st.mask)[0];
-  app.selected = ask;
+  const ask = app.selected; // set by render() before the cube is drawn
   const conflict = app.conflict
     ? `<div class="error"><p><strong>No card gives all of those readings.</strong> These answers contradict each other: ${app.conflict
         .map((i) => `shot ${i + 1} (${esc(beamLabel(beams[app.conflict.history[i].beamId]))} read ${app.conflict.history[i].reading})`)
@@ -402,7 +403,8 @@ function deskReverse() {
       ${[0, 1, 2, 3].slice(0, beams[ask].length + 1).map((n) => `<button type="button" data-action="answer" data-reading="${n}">${n}</button>`).join('')}
     </div>
     ${shotLog(app.game)}
-    <div class="row"><button type="button" data-action="undo" ${app.game.history.length ? '' : 'disabled'}>Undo the last answer</button></div>`;
+    <div class="row"><button type="button" data-action="undo" ${app.game.history.length ? '' : 'disabled'}>Undo the last answer</button></div>
+    <p class="small muted">${shortcutHint('reverse')}</p>`;
 }
 
 /** How many first beams keep a guaranteed win within the classic budget. */
@@ -491,6 +493,9 @@ function renderCards() {
 }
 
 function render() {
+  // In reverse mode the machine's question must be known before the cube is
+  // drawn, or the cube shows the previous beam (or none) while the desk asks the new one.
+  if (app.screen === 'reverse') app.selected = machineQuestion(ctx, app.game);
   renderStage();
   renderDesk();
   renderCards();

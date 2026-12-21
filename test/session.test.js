@@ -15,7 +15,10 @@ import {
   encodeTranscript,
   decodeTranscript,
   ContradictionError,
+  machineQuestion,
+  solverFor,
 } from '../core/session.js';
+import { reading } from '../core/beams.js';
 
 const ctx = createContext();
 const beam = (a, b) => findBeamByEnds(ctx.beams, a, b).id;
@@ -99,6 +102,19 @@ test('transcripts round-trip and are recomputed, not trusted', () => {
   const back = decodeTranscript(ctx, text);
   assert.deepEqual(back.history, g.history);
   assert.equal(status(ctx, back).mask, status(ctx, g).mask);
+});
+
+test('machineQuestion asks best beams that identify any held card within budget, then stops', () => {
+  const solver = solverFor(ctx, 'classic');
+  assert.ok(solver.bestBeams(FULL_MASK).includes(machineQuestion(ctx, newGame('classic', 'reverse'))));
+  for (const held of ctx.worlds) {
+    let g = newGame('classic', 'reverse');
+    for (let q = machineQuestion(ctx, g); q !== null; q = machineQuestion(ctx, g)) {
+      g = fire(ctx, g, q, reading(held, ctx.beams[q]));
+    }
+    assert.ok(status(ctx, g).solved, `card ${held.letter} was not identified`);
+    assert.equal(maskLetters(status(ctx, g).mask), held.letter);
+  }
 });
 
 test('tampered or malformed transcripts are rejected', () => {

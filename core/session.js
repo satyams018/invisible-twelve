@@ -168,6 +168,16 @@ export function counterfactual(ctx, game, turn, reading) {
   return branch;
 }
 
+/**
+ * The beam the machine asks about next when the human holds the card
+ * (reverse mode), or null once the card is identified or the shots are spent.
+ */
+export function machineQuestion(ctx, game) {
+  const st = status(ctx, game);
+  if (st.over) return null;
+  return solverFor(ctx, game.levelId).bestBeams(st.mask)[0] ?? null;
+}
+
 /** Readings the machine could legally have given at `turn`, besides the real one. */
 export function alternativeReadings(ctx, game, turn) {
   const before = replay(ctx, game)[turn];
