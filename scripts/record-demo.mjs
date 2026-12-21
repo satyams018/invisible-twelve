@@ -161,7 +161,7 @@ await snap(4.5, 'Swap roles: hold a card and the machine asks. Contradictory ans
 await go('./print.html');
 await snap(4.5, 'Print the deck: twelve cards and the machine’s whole strategy as a tree. Play it with no computer.');
 await go('./');
-await snap(5, 'Every claim is checked twice: 47 tests and an independent brute-force verifier. github.com/satyams018/invisible-twelve');
+await snap(5, 'Every claim is checked twice: 62 tests and an independent brute-force verifier. github.com/satyams018/invisible-twelve');
 
 ws.close();
 chrome.kill();
