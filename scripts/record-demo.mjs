@@ -136,6 +136,8 @@ await pickBeam('(0,0,0) → (0,2,2)');
 await snap(5, 'You get three diagonal beams. Before firing, see every reading a beam could give.');
 await click('[data-action="fire"]');
 await snap(4.5, 'The machine answers 1. It keeps every arrangement that fits: six remain.');
+await pickBeam('(0,0,0) → (2,2,2)');
+await snap(5, 'Splitting evenly is not enough: 50 beams split these six as evenly as possible, and 14 of them still lose.');
 await scrollTo(560);
 await snap(4.5, 'Each ruled-out card flips to show the reading that ruled it out.');
 await scrollTo(0);
@@ -151,9 +153,7 @@ await click('[data-action="whatif"][data-turn="0"][data-reading="3"]');
 await snap(5, 'What if it had answered 3? Your later beams are replayed against fresh, legal answers.');
 
 await go('./#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1%2C000-011-022%3A1%2C000-011-022%3A1');
-await scrollTo(260);
-await snap(5.5, 'A lost game: it names the exact shot where you lost control, and the beam that would still have won.');
-await scrollTo(0);
+await snap(5.5, 'A lost game leads with the exact shot where you lost control, and the beam that would still have won.');
 await click('[data-action="rewind"]');
 await snap(4, 'Rewind to that moment and try the better beam.');
 
@@ -171,7 +171,7 @@ await snap(4.5, 'Swap roles: hold a card and the machine asks. Contradictory ans
 await go('./print.html');
 await snap(4.5, 'Print the deck: twelve cards and the machine’s whole strategy as a tree. Play it with no computer.');
 await go('./');
-await snap(5, 'Every claim is checked twice: 62 tests and an independent brute-force verifier. github.com/satyams018/invisible-twelve');
+await snap(5, 'Every claim is checked twice: 71 tests and an independent brute-force verifier. github.com/satyams018/invisible-twelve');
 
 ws.close();
 chrome.kill();
@@ -180,10 +180,12 @@ chrome.kill();
 const list = shots.map((s) => `file '${s.file}'\nduration ${s.seconds}`).join('\n') + `\nfile '${shots.at(-1).file}'\n`;
 const listFile = join(frames, 'list.txt');
 writeFileSync(listFile, list);
+// The concat format needs the last frame listed twice; -t trims the extra
+// default-length tail it adds, so the video ends when the last scene does.
+const total = shots.reduce((a, s) => a + s.seconds, 0);
 execFileSync(
   'ffmpeg',
-  ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile, '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '24', '-movflags', '+faststart', OUT],
+  ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile, '-t', String(total), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-crf', '24', '-movflags', '+faststart', OUT],
   { stdio: 'inherit' },
 );
-const total = shots.reduce((a, s) => a + s.seconds, 0);
 console.log(`wrote ${OUT}: ${shots.length} scenes, ${total.toFixed(1)} s`);
