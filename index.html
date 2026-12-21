@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Invisible Twelve</title>
+    <meta name="description" content="Twelve different objects give the same 27 readings. Three more beams can tell them apart, if you aim them well." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2316241F'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23E8A33C'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="ui/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#desk">Skip to the controls</a>
+    <header class="top">
+      <h1><a href="./" class="home">The Invisible Twelve</a></h1>
+      <nav aria-label="Modes">
+        <label class="case-pick">Case
+          <select id="case-select"></select>
+        </label>
+        <button type="button" data-action="start-play">Play</button>
+        <button type="button" data-action="start-reverse">Play the machine</button>
+        <a class="button" href="print.html" target="_blank" rel="noopener">Print the cards</a>
+      </nav>
+    </header>
+
+    <main class="bench">
+      <section id="stage" aria-label="The cube"></section>
+      <aside id="desk" tabindex="-1" aria-label="Measuring desk"></aside>
+    </main>
+
+    <section class="worlds" aria-labelledby="worlds-title">
+      <h2 id="worlds-title">The twelve arrangements</h2>
+      <p class="worlds-hint">Every one of these gives the same 27 straight-line readings. Select a card to put it in the cube. Select a second to see where they differ.</p>
+      <ol id="worlds" class="cards"></ol>
+    </section>
+
+    <footer class="foot">
+      <p>
+        Built for Code Olympics Winter 2026, Freestyle.
+        Every answer the machine gives fits at least one arrangement; <a href="verify/independent.mjs">the separate checker</a> proves it from a transcript.
+      </p>
+    </footer>
+    <div id="announce" class="visually-hidden" aria-live="polite"></div>
+    <script type="module" src="ui/app.js"></script>
+  </body>
+</html>
