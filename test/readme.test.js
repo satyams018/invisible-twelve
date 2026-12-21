@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { FULL_MASK } from '../core/worlds.js';
 import { createContext, solverFor } from '../core/session.js';
 import { countSeparatingSets } from '../core/design.js';
+import { entropyTrap, reachableSets } from '../core/strategy.js';
 
 const ctx = createContext();
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
@@ -21,7 +22,14 @@ test('the figures the README quotes match the computed values', () => {
   );
   const classic = solverFor(ctx, 'classic');
   const keepWin = classic.allowed.filter((id) => classic.evaluate(FULL_MASK, id).cost <= 3).length;
+  const guided = FULL_MASK & ctx.masks[ctx.beams.find((b) => b.key === '000-011-022').id].get(1);
+  const trap = entropyTrap(classic, guided);
+  const states = reachableSets(classic, FULL_MASK);
+  const traps = states.filter((m) => entropyTrap(classic, m).losing.length > 0).length;
+  assert.equal(guided.toString(2).replace(/0/g, '').length, 6, 'the README calls this state "the six"');
   const claims = [
+    `${trap.ties.length} beams split the six remaining arrangements as evenly as possible, and ${trap.losing.length} of them still lose`,
+    `${traps} of the ${states.length} unsolved positions`,
     `${n(separating)} of ${n(total)} sets of three`,
     `${keepWin} of the ${ctx.beams.length} first beams keep a three-shot win`,
     `1 in ${Math.round(total / separating)} fixed triples`,

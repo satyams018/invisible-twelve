@@ -114,3 +114,44 @@ export function strategyTree(solver, mask) {
     .map(([reading, m]) => ({ reading, mask: m, next: strategyTree(solver, m) }));
   return { beamId, branches };
 }
+
+/** Shannon entropy, in bits, of a split into groups of these sizes. */
+export function splitEntropy(sizes) {
+  const total = sizes.reduce((a, b) => a + b, 0);
+  // Sorted, so two splits with the same sizes give exactly the same number.
+  return -[...sizes].sort((a, b) => a - b).reduce((h, n) => h + (n / total) * Math.log2(n / total), 0);
+}
+
+/**
+ * Why the machine uses minimax and not information gain. Among the beams
+ * that split mask as evenly as possible (maximum entropy), how many still
+ * cost more than the best beam? Entropy sees only the group sizes; minimax
+ * also sees which worlds a beam leaves together.
+ */
+export function entropyTrap(solver, mask) {
+  const target = solver.depth(mask);
+  let bits = -Infinity;
+  let ties = [];
+  for (const id of solver.allowed) {
+    const groups = [...solver.split(mask, id).values()];
+    if (groups.length < 2) continue;
+    const h = splitEntropy(groups.map(popcount));
+    if (h > bits) [bits, ties] = [h, [id]];
+    else if (h === bits) ties.push(id);
+  }
+  const losing = ties.filter((id) => solver.evaluate(mask, id).cost > target);
+  return { bits, ties, losing };
+}
+
+/** Every set of two or more worlds that some beams and legal readings can leave, starting from mask. */
+export function reachableSets(solver, mask) {
+  const seen = new Set();
+  const stack = [mask];
+  while (stack.length) {
+    const m = stack.pop();
+    if (seen.has(m) || popcount(m) <= 1) continue;
+    seen.add(m);
+    for (const id of solver.allowed) stack.push(...solver.split(m, id).values());
+  }
+  return [...seen];
+}

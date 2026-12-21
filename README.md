@@ -26,11 +26,13 @@ The [demo video](docs/demo.mp4) was recorded by driving the live game in headles
 | 2:15 | Press **Design an experiment** and pick any two beams. | No pair works. Only 1,992 of 88,560 sets of three do. Adaptive play is far easier. |
 | 2:40 | Open [**Print the cards**](https://satyams018.github.io/invisible-twelve/print.html). | The machine's whole strategy, printed as a tree two people can play with on paper. |
 
-To check the maths without trusting the page: `npm ci && npm run check` runs 66 tests (5 of them in headless Chrome) and an independent brute-force checker.
+To check the maths without trusting the page: `npm ci && npm run check` runs 68 tests (5 of them in headless Chrome) and an independent brute-force checker.
 
 ## Why it exists
 
 Most deduction games hide a fixed answer and check your guess against it. Here there is no fixed answer. The machine is an honest adversary: it keeps every arrangement consistent with your readings and answers whichever way keeps the hardest cases open. That turns "find the object" into "design an experiment that leaves no escape", which is what real measurement is like. Being unlucky is never the explanation. Either your beams cornered it or they didn't, and the game shows you exactly where you lost control.
+
+Splitting evenly is not enough. In [the guided case after its first beam](https://satyams018.github.io/invisible-twelve/#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1), 50 beams split the six remaining arrangements as evenly as possible, and 14 of them still lose, because what matters is which arrangements a beam leaves together; this happens in 6 of the 842 unsolved positions the game can reach, so the machine plays exact minimax rather than maximising information.
 
 Because the machine's moves look like cheating, the game gives you three ways to check it without trusting the page:
 
@@ -68,7 +70,7 @@ ES modules don't load from `file://`, so open the page through the server, or an
 ### Check the claims
 
 ```bash
-npm test                                  # 66 tests: game logic, cross-check, headless Chrome, council gate
+npm test                                  # 68 tests: game logic, cross-check, headless Chrome, council gate
 npm run verify                            # independent brute-force checker
 node verify/independent.mjs "v1;classic;play;000-011-022:1,001-100:0,011-110:0"   # check one game
 npm run lint
