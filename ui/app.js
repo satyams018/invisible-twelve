@@ -24,6 +24,7 @@ import {
 import { signatureGroups, countSeparatingSets } from '../core/design.js';
 import { cubeSVG, layersSVG } from './iso.js';
 import { shortcutHint } from './shortcuts.js';
+import { freshView, gameLink } from './view-state.js';
 
 const ctx = createContext();
 const { worlds, beams } = ctx;
@@ -513,15 +514,7 @@ function startGame(mode, { tour = false } = {}) {
   if (mode === 'reverse' && app.levelId === 'two') app.levelId = 'classic';
   app.game = newGame(app.levelId, mode === 'reverse' ? 'reverse' : 'play');
   app.screen = mode === 'reverse' ? 'reverse' : 'play';
-  app.tour = tour;
-  app.selected = null;
-  app.hint = null;
-  app.pins = [];
-  app.original = null;
-  app.secret = null;
-  app.conflict = null;
-  app.error = null;
-  app.branch = null;
+  Object.assign(app, freshView({ tour }));
   if (tour) app.levelId = 'classic';
   $('#case-select').value = app.levelId;
   setHash();
@@ -580,16 +573,18 @@ const actions = {
   },
   again: () => startGame('play', { tour: false }),
   rewind(el) {
-    app.original = encodeTranscript(ctx, app.game);
+    // From a what-if timeline, "Put the original back" returns to what actually happened.
+    const original = app.branch?.from ?? encodeTranscript(ctx, app.game);
     app.game = rewindTo(app.game, Number(el.dataset.turn));
     app.screen = 'play';
-    app.hint = solverFor(ctx, app.levelId).bestBeams(status(ctx, app.game).mask)[0] ?? null;
+    const hint = solverFor(ctx, app.levelId).bestBeams(status(ctx, app.game).mask)[0] ?? null;
+    Object.assign(app, freshView({ tour: app.tour, original, hint }));
     setHash();
   },
   restore() {
     app.game = decodeTranscript(ctx, app.original);
-    app.original = null;
     app.screen = 'reveal';
+    Object.assign(app, freshView());
     setHash();
   },
   pin(el) {
@@ -662,7 +657,7 @@ const actions = {
   },
   async 'copy-link'() {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(gameLink(location.href, encodeTranscript(ctx, app.game)));
       announce('Link copied.');
     } catch {
       app.error = 'Your browser blocked copying. The link is in the address bar.';
@@ -719,23 +714,25 @@ function boot() {
   if (m) {
     try {
       const game = decodeTranscript(ctx, decodeURIComponent(m[1]));
-      app.levelId = game.levelId;
-      app.game = game;
-      app.pins = [];
-      app.selected = null;
-      app.hint = null;
-      app.branch = null;
-      app.original = null;
-      app.tour = false;
-      app.screen = game.mode === 'reverse' ? 'reverse' : status(ctx, game).over ? 'reveal' : 'play';
-      $('#case-select').value = app.levelId;
+      const screen = game.mode === 'reverse' ? 'reverse' : status(ctx, game).over ? 'reveal' : 'play';
+      Object.assign(app, freshView(), { levelId: game.levelId, game, screen });
     } catch (e) {
-      app.error = `That link could not be replayed: ${e.message}. Starting a fresh case instead.`;
+      // Really start fresh, so the page agrees with the address bar, which no longer holds a game.
+      const error = `That link could not be replayed: ${e.message}. Starting a fresh case instead.`;
+      Object.assign(app, freshView({ pins: [0], error }), { game: newGame(app.levelId), screen: 'intro' });
       history.replaceState(null, '', location.pathname);
     }
+    $('#case-select').value = app.levelId;
   }
   render();
 }
+
+// The skip link moves focus itself: following href="#desk" would replace the
+// #g= transcript in the address bar, which "Copy a link" and reloads rely on.
+$('.skip').addEventListener('click', (ev) => {
+  ev.preventDefault();
+  $('#desk').focus();
+});
 
 // A pasted link changes only the hash in an open tab; replay it too.
 // (The game's own updates use replaceState, which does not fire this.)
