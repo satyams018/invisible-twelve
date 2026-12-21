@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// Independent checker. Imports nothing from core/ on purpose: if the game's
+// generator, scanner or solver has a bug, this file should disagree with it.
+//
+// It deliberately uses different methods:
+//   worlds  - brute force over all 3^9 = 19,683 height maps, counting all 27
+//             axis lines directly (core/ uses permutations of rows)
+//   beams   - every pair of cells that share a diagonal direction, extended
+//             to a maximal line (core/ walks from start cells)
+//   solver  - plain game-tree search on arrays of letters, no masks or memo
+//
+// Usage:
+//   node verify/independent.mjs                 run every check
+//   node verify/independent.mjs "<transcript>"  also check a shared game
+
+import { fileURLToPath } from 'node:url';
+
+const RANGE = [0, 1, 2];
+const key = (c) => c.join('');
+
+export function bruteForceWorlds() {
+  const found = [];
+  for (let n = 0; n < 3 ** 9; n++) {
+    const h = [];
+    let v = n;
+    for (let i = 0; i < 9; i++) {
+      h.push(v % 3);
+      v = Math.floor(v / 3);
+    }
+    const cells = new Set();
+    RANGE.forEach((x) => RANGE.forEach((y) => cells.add(key([x, y, h[x * 3 + y]]))));
+    // All 27 axis-aligned lines must contain exactly one bead.
+    let ok = true;
+    for (const a of RANGE) {
+      for (const b of RANGE) {
+        const lines = [
+          RANGE.map((t) => key([a, b, t])),
+          RANGE.map((t) => key([a, t, b])),
+          RANGE.map((t) => key([t, a, b])),
+        ];
+        for (const line of lines) if (line.filter((c) => cells.has(c)).length !== 1) ok = false;
+      }
+    }
+    if (ok) {
+      const name = RANGE.map((x) => RANGE.map((y) => h[x * 3 + y]).join('')).join('/');
+      found.push({ name, cells });
+    }
+  }
+  found.sort((p, q) => (p.name < q.name ? -1 : 1));
+  found.forEach((w, i) => (w.letter = 'ABCDEFGHIJKL'[i]));
+  return found;
+}
+
+export function pairwiseBeams() {
+  const all = [];
+  RANGE.forEach((x) => RANGE.forEach((y) => RANGE.forEach((z) => all.push([x, y, z]))));
+  const inside = (p) => p.every((v) => v >= 0 && v <= 2);
+  const lines = new Set();
+  for (const p of all) {
+    for (const q of all) {
+      const d = q.map((v, i) => v - p[i]);
+      const steps = Math.max(...d.map(Math.abs));
+      if (steps === 0) continue;
+      const unit = d.map((v) => v / steps);
+      if (!unit.every((v) => Number.isInteger(v))) continue; // not collinear on the grid
+      if (unit.filter((v) => v !== 0).length < 2) continue; // axis lines are not beams
+      let start = p;
+      while (inside(start.map((v, i) => v - unit[i]))) start = start.map((v, i) => v - unit[i]);
+      const line = [];
+      for (let c = start; inside(c); c = c.map((v, i) => v + unit[i])) line.push(key(c));
+      // Normalise direction: a line and its reverse are the same beam.
+      const forward = line.join('-');
+      const backward = [...line].reverse().join('-');
+      lines.add(forward < backward ? forward : backward);
+    }
+  }
+  return [...lines].sort();
+}
+
+const count = (world, beam) => beam.split('-').filter((c) => world.cells.has(c)).length;
+
+/** Can a set of worlds be identified in `shots` beams against any legal answer? */
+function canForce(worlds, beams, shots) {
+  if (worlds.length <= 1) return true;
+  if (shots === 0) return false;
+  return beams.some((b) => {
+    const groups = new Map();
+    for (const w of worlds) groups.set(count(w, b), [...(groups.get(count(w, b)) ?? []), w]);
+    return groups.size > 1 && [...groups.values()].every((g) => canForce(g, beams, shots - 1));
+  });
+}
+
+export function checkTranscript(worlds, beams, text) {
+  const [version, , , shots = ''] = String(text).split(';');
+  if (version !== 'v1') return { ok: false, error: `unknown version ${version}` };
+  let alive = worlds;
+  const steps = [];
+  for (const part of shots ? shots.split(',') : []) {
+    const [beam, r] = part.split(':');
+    const canonical = beams.find((b) => b === beam || b === beam.split('-').reverse().join('-'));
+    if (!canonical) return { ok: false, error: `not a beam: ${beam}` };
+    alive = alive.filter((w) => count(w, canonical) === Number(r));
+    steps.push({ beam, reading: Number(r), alive: alive.map((w) => w.letter).join('') });
+    if (!alive.length) return { ok: false, error: `no world fits after ${part}`, steps };
+  }
+  return { ok: true, steps, survivors: alive.map((w) => w.letter).join('') };
+}
+
+export function runChecks() {
+  const results = [];
+  const check = (name, pass, detail = '') => results.push({ name, pass: Boolean(pass), detail });
+
+  const worlds = bruteForceWorlds();
+  const beams = pairwiseBeams();
+  check('worlds from brute force', worlds.length === 12, `${worlds.length} of 19683 height maps`);
+  check('beams from cell pairs', beams.length === 82, `${beams.length} beams`);
+  check('readings', worlds.length * beams.length === 984, `${worlds.length * beams.length} world/beam readings`);
+
+  let separating = 0;
+  for (let i = 0; i < beams.length; i++) {
+    for (let j = i + 1; j < beams.length; j++) {
+      const sigs = new Set(worlds.map((w) => `${count(w, beams[i])}${count(w, beams[j])}`));
+      if (sigs.size === 12) separating++;
+    }
+  }
+  check('no fixed pair of beams separates all 12', separating === 0, `${separating} separating pairs`);
+  check('two adaptive beams are not enough', !canForce(worlds, beams, 2));
+  check('three adaptive beams are enough', canForce(worlds, beams, 3));
+  const long = beams.filter((b) => b.split('-').length === 3);
+  check('long-shots case needs four', !canForce(worlds, long, 3) && canForce(worlds, long, 4));
+
+  const fixed = ['000-011-022', '001-100', '011-110'].map(
+    (b) => beams.find((x) => x === b || x === b.split('-').reverse().join('-')),
+  );
+  const sigs = worlds.map((w) => fixed.map((b) => count(w, b)).join(''));
+  check('fixture beams A, B, C give 12 distinct signatures', new Set(sigs).size === 12, sigs.join(' '));
+
+  return { worlds, beams, results };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const started = performance.now();
+  const { worlds, beams, results } = runChecks();
+  for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
+  const transcript = process.argv[2];
+  if (transcript) {
+    const t = checkTranscript(worlds, beams, transcript);
+    for (const s of t.steps ?? []) console.log(`      ${s.beam} read ${s.reading} -> still possible: ${s.alive}`);
+    console.log(t.ok ? `PASS  transcript is consistent; survivors ${t.survivors}` : `FAIL  transcript: ${t.error}`);
+    if (!t.ok) results.push({ pass: false });
+  }
+  const failed = results.filter((r) => !r.pass).length;
+  console.log(`\n${results.length - failed}/${results.length} checks passed in ${Math.round(performance.now() - started)} ms`);
+  process.exit(failed ? 1 : 0);
+}
