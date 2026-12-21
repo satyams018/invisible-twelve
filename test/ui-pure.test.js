@@ -1,0 +1,56 @@
+// Tests for the pure drawing helpers and the printed playbook. No DOM needed.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { FULL_MASK } from '../core/worlds.js';
+import { reading } from '../core/beams.js';
+import { strategyTree } from '../core/strategy.js';
+import { createContext, solverFor } from '../core/session.js';
+import { project, cubeSVG, layersSVG } from '../ui/iso.js';
+
+const ctx = createContext();
+
+test('the projection keeps every pair of cell centres at least half a cell apart', () => {
+  const pts = [];
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) pts.push(project([x, y, z], 1));
+  let min = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      min = Math.min(min, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]));
+    }
+  }
+  assert.ok(min > 0.5, `closest cells are ${min.toFixed(3)} apart`);
+  // A true isometric projection would put these two on the same point.
+  assert.notDeepEqual(project([0, 0, 0], 1), project([1, 1, 1], 1));
+});
+
+test('cubeSVG draws 9 beads for a world and 18 empty cells, and escapes nothing unexpected', () => {
+  const w = ctx.worlds[0];
+  const svg = cubeSVG({ cells: w.cells.map((cell) => ({ cell, kind: 'solid' })), title: 'A' });
+  assert.equal((svg.match(/class="bead solid"/g) ?? []).length, 9);
+  assert.equal((svg.match(/class="cell"/g) ?? []).length, 18);
+  assert.match(svg, /^<svg /);
+  assert.ok(!svg.includes('NaN'));
+});
+
+test('layersSVG marks exactly the nine occupied cells', () => {
+  const svg = layersSVG(ctx.worlds[3].cells);
+  assert.equal((svg.match(/class="lc on/g) ?? []).length, 9);
+  assert.equal((svg.match(/class="lc off"/g) ?? []).length, 18);
+});
+
+test('the printed playbook names every card within three questions, for every card', () => {
+  const tree = strategyTree(solverFor(ctx, 'classic'), FULL_MASK);
+  for (const w of ctx.worlds) {
+    let node = tree;
+    let asked = 0;
+    while (node.world === undefined) {
+      const r = reading(w, ctx.beams[node.beamId]);
+      node = node.branches.find((b) => b.reading === r).next;
+      asked++;
+    }
+    assert.equal(node.world, w.index, `card ${w.letter}`);
+    assert.ok(asked <= 3, `card ${w.letter} needed ${asked}`);
+  }
+});

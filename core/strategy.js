@@ -100,3 +100,17 @@ export function createSolver(ctx, allowedBeamIds) {
 
   return { allowed, split, depth, evaluate, bestBeams, reply, separatingBeam };
 }
+
+/**
+ * The full strategy as a tree: { beamId, branches: [{ reading, mask, next }] }
+ * down to leaves { world }. Used for the printed playbook.
+ */
+export function strategyTree(solver, mask) {
+  if (mask === 0) throw new Error('Inconsistent state: no world fits the readings');
+  if ((mask & (mask - 1)) === 0) return { world: Math.log2(mask) };
+  const beamId = solver.bestBeams(mask)[0];
+  const branches = [...solver.split(mask, beamId)]
+    .sort((a, b) => a[0] - b[0])
+    .map(([reading, m]) => ({ reading, mask: m, next: strategyTree(solver, m) }));
+  return { beamId, branches };
+}

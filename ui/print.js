@@ -4,6 +4,7 @@
 import { LETTERS, FULL_MASK, popcount, maskMembers } from '../core/worlds.js';
 import { beamLabel, reading } from '../core/beams.js';
 import { createContext, solverFor } from '../core/session.js';
+import { strategyTree } from '../core/strategy.js';
 import { layersSVG } from './iso.js';
 
 const ctx = createContext();
@@ -21,14 +22,12 @@ function cards() {
     .join('');
 }
 
-/** The machine's strategy as a tree a person can follow on paper. */
-function playbook(mask, depth = 0) {
-  if (popcount(mask) === 1) return `<p class="answer">The card is <strong>${LETTERS[maskMembers(mask)[0]]}</strong>.</p>`;
-  const id = solver.bestBeams(mask)[0];
-  const b = beams[id];
-  const branches = [...solver.split(mask, id)]
-    .sort((x, y) => x[0] - y[0])
-    .map(([r, m]) => `<li><span class="if">Reads ${r}</span> ${popcount(m) > 1 ? `(${maskMembers(m).map((i) => LETTERS[i]).join(' ')} left)` : ''}${playbook(m, depth + 1)}</li>`)
+/** The machine's strategy (core/strategy.js) as nested lists a person can follow. */
+function playbook(node) {
+  if (node.world !== undefined) return `<p class="answer">The card is <strong>${LETTERS[node.world]}</strong>.</p>`;
+  const b = beams[node.beamId];
+  const branches = node.branches
+    .map(({ reading: r, mask, next }) => `<li><span class="if">Reads ${r}</span> ${popcount(mask) > 1 ? `(${maskMembers(mask).map((i) => LETTERS[i]).join(' ')} left)` : ''}${playbook(next)}</li>`)
     .join('');
   return `<p class="ask">Ask beam <strong>${beamLabel(b)}</strong>: ${cellList(b)}</p><ul>${branches}</ul>`;
 }
@@ -55,7 +54,7 @@ document.querySelector('#deck').innerHTML = `
   <section class="page">
     <h2>The machine's playbook</h2>
     <p class="intro">This is the strategy the game uses, printed in full. Follow it to play the machine without a computer. Every branch ends in one card within three questions, whatever answers you receive.</p>
-    <div class="tree">${playbook(FULL_MASK)}</div>
+    <div class="tree">${playbook(strategyTree(solver, FULL_MASK))}</div>
     <table class="score"><thead><tr><th>Round</th><th>Beam 1</th><th>Beam 2</th><th>Beam 3</th><th>Guess</th><th>Card</th></tr></thead>
       <tbody>${[1, 2, 3, 4, 5].map((n) => `<tr><td>${n}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>
   </section>
