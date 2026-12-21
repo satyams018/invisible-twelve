@@ -13,5 +13,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+        env:
+          REQUIRE_BROWSER: '1'
       - name: Independent verifier
         run: node verify/independent.mjs "v1;classic;play;000-011-022:1,001-100:0,011-110:0"

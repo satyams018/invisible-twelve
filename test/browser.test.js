@@ -42,6 +42,9 @@ before(async () => {
 
 after(() => server?.kill());
 
+// Locally a missing Chrome skips these tests; CI sets REQUIRE_BROWSER=1 so
+// they can never be skipped there without the run failing.
+if (!chrome && process.env.REQUIRE_BROWSER) throw new Error('REQUIRE_BROWSER is set but Chrome was not found (set CHROME_PATH)');
 const opts = { skip: chrome ? false : 'Chrome not found; set CHROME_PATH to run browser tests' };
 
 test('the intro renders the cube, the desk and twelve cards', opts, async () => {
