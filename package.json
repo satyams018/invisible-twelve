@@ -1,0 +1,23 @@
+{
+  "name": "invisible-twelve",
+  "version": "0.1.0",
+  "description": "A deduction game where the machine may change its mind but never contradict a measurement.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "verify": "node verify/independent.mjs",
+    "check": "node --test test/ && node verify/independent.mjs",
+    "lint": "eslint .",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  }
+}
