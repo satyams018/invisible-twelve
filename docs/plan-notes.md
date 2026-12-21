@@ -21,4 +21,3 @@ Changes made to the original build plan, and what is still open.
 ## Still open (in priority order)
 
 1. Human test: two people who haven't seen it play the guided case without help. Record what confused them.
-2. Edit the "How AI tools were used" section of the README so it accurately describes your own process.

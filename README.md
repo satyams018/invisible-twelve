@@ -102,7 +102,7 @@ CI runs lint, the test suite (including the browser tests) and the verifier on e
 1. **Two reviewers** (an Opus subagent and a Sonnet subagent) each read the source, tests and README. They score the project against the contest's published criteria ([`council/criteria.md`](council/criteria.md)) and propose specific improvements.
 2. **Debate:** each reviewer critiques the other's proposals (keep, revise or drop) and names what the other missed.
 3. **The judge** (an Opus subagent) picks one or two proposals and writes exact find-and-replace edits to `verdict.json`.
-4. **The gate** is plain code, not a model ([`council/apply.mjs`](council/apply.mjs), [`council/gate.mjs`](council/gate.mjs)). It validates every file against [`council/schemas.mjs`](council/schemas.mjs), then applies the edits in a separate git worktree on a new `council/…` branch. It commits only if lint, every test and the independent verifier pass and the test count did not shrink. It refuses edits outside the game code, tests and docs, and refuses edits that skip tests. Nothing reaches `main` until a person reviews and merges the branch.
+4. **The gate** is plain code, not a model ([`council/apply.mjs`](council/apply.mjs), [`council/gate.mjs`](council/gate.mjs)). It validates every file against [`council/schemas.mjs`](council/schemas.mjs), then applies the edits in a separate git worktree on a new `council/…` branch. It commits only if lint, every test and the independent verifier pass and the test count did not shrink. It refuses edits outside the game code, tests and docs, and refuses edits that skip tests. Nothing reaches `main` until the branch is merged, which is a separate step after the gate. In this project Claude Code made those merges on my standing instruction (see [How AI tools were used](#how-ai-tools-were-used)).
 
 Run a round by opening Claude Code in this folder and typing `/council`, then:
 
@@ -145,17 +145,20 @@ See [`docs/decisions.md`](docs/decisions.md) for the main design choices and the
 
 ## How AI tools were used
 
-> **Entrant: edit this section so it accurately describes your own process before submitting.**
+AI wrote nearly all of this repository, so here is plainly who did what.
 
-This project was built during the contest window with Claude Code (Claude Opus 5.5) as a pair programmer. The game concept and the design plan came first. Claude Code then:
+**Me.** I brought the concept and a written plan: twelve Latin-square arrangements of a 3×3×3 cube with identical readings along all 27 axis lines, an adversary that never commits to one, and a reveal proving it never cheated. I asked Claude Code to improve it through brainstorming and research. I chose the council design (Opus and Sonnet reviewers, an Opus judge, changes on a branch, runs only when I start it), later required no per-token API billing (so the API runner became subagents), chose each round's focus and approved every push.
 
-- independently re-checked every number in the plan with a throwaway script before any game code was written (12 worlds, 82 beams, 0 separating pairs, minimax depth 3), and found the 4-shot "long beams" variant used as a case;
-- wrote most of the code in `core/`, `ui/`, `verify/` and `test/`, plus this README, under review;
-- caught its own mistakes through tests. For example, it first expected 13 diagonal directions instead of 10, and a test exposed that.
+**Claude Code (Claude Opus 5.5)** did the engineering. It:
 
-All claims in this README come from the test suite or the verifier, not from the model.
+- re-checked the plan's numbers with a throwaway script first (12 worlds, 82 beams, 0 of 3,321 pairs separate, minimax depth 3), which also showed full-length beams need 4 shots;
+- wrote the code, tests, docs, README prose and demo captions, and recorded the video with [`scripts/record-demo.mjs`](scripts/record-demo.mjs);
+- ran lint, tests and the verifier before committing code. Once it committed a fix to `scripts/serve.mjs` with its test failing, because a shell `&&` chain checked grep's exit code, not the test's. It was amended before any push; it now checks the real exit code;
+- made the merge commits, on my standing instruction to merge if the score improved, after the gate passed and it reviewed the diff.
 
-Any commit whose message ends with "Proposed by the council" was written by the review council described above, then checked by the test gate and merged by hand.
+**The review council** ([`council/`](council/), [`.claude/skills/council/`](.claude/skills/council/SKILL.md)) is Claude subagents: two reviewers who critique each other, and a judge who writes edits. Commits carrying the line "Proposed by the council (…)" were made by the gate ([`council/apply.mjs`](council/apply.mjs), [`council/gate.mjs`](council/gate.mjs)) only if lint, every test and the verifier passed and the test count did not shrink. The round-4 interface changes were the judge's plan, implemented by Claude Code directly, not through the gate. In round 3 the reviewers corrected each other (wrong six arrangements; 3,828 beam pairs instead of 3,321). In round 5 a reviewer found the verifier passed 15 of 29 hostile transcripts the game rejects, since tightened in `verify/independent.mjs`. Round logs stay local in `council/logs/` (git-ignored).
+
+**Checks.** The maths figures in this README are checked by [`test/readme.test.js`](test/readme.test.js) and the verifier; the test total and video length are updated by hand. Every commit is under my git identity with a `Co-Authored-By: Claude Opus 5.5` trailer, dated 21 December 2026. Claude Code drafted this section; the council checked it against the git history.
 
 ## Limitations
 
