@@ -8,11 +8,14 @@ Can you force it to commit? And when it escapes, can you prove it didn't cheat?
 
 **Discipline:** Freestyle (Code Olympics Winter 2026)
 
-**Play now:** [satyams018.github.io/invisible-twelve](https://satyams018.github.io/invisible-twelve/)  ·  **Demo video:** _add link_  ·  **Print the cards:** [`print.html`](print.html)
+**Play now:** [satyams018.github.io/invisible-twelve](https://satyams018.github.io/invisible-twelve/)  ·  **Demo video (74 s):** [`docs/demo.mp4`](docs/demo.mp4)  ·  **Print the cards:** [`print.html`](print.html)
 
 ![Mid-game: one beam fired, six arrangements still fit](docs/img/play.png)
 
 ## For judges: three minutes, no install
+
+The [demo video](docs/demo.mp4) was recorded by driving the live game in headless Chrome ([`scripts/record-demo.mjs`](scripts/record-demo.mjs)). Every frame is the real UI; only the captions are overlaid.
+
 
 | Time | Do this | What to notice |
 |---|---|---|

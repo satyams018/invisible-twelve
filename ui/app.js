@@ -716,6 +716,11 @@ function boot() {
       app.levelId = game.levelId;
       app.game = game;
       app.pins = [];
+      app.selected = null;
+      app.hint = null;
+      app.branch = null;
+      app.original = null;
+      app.tour = false;
       app.screen = game.mode === 'reverse' ? 'reverse' : status(ctx, game).over ? 'reveal' : 'play';
       $('#case-select').value = app.levelId;
     } catch (e) {
@@ -725,5 +730,9 @@ function boot() {
   }
   render();
 }
+
+// A pasted link changes only the hash in an open tab; replay it too.
+// (The game's own updates use replaceState, which does not fire this.)
+window.addEventListener('hashchange', boot);
 
 boot();
