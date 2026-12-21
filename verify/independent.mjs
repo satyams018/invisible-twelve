@@ -124,6 +124,19 @@ export function runChecks() {
     }
   }
   check('no fixed pair of beams separates all 12', separating === 0, `${separating} separating pairs`);
+
+  let triples = 0;
+  let goodTriples = 0;
+  for (let i = 0; i < beams.length; i++) {
+    for (let j = i + 1; j < beams.length; j++) {
+      for (let k = j + 1; k < beams.length; k++) {
+        triples++;
+        const s = new Set(worlds.map((w) => `${count(w, beams[i])}${count(w, beams[j])}${count(w, beams[k])}`));
+        if (s.size === 12) goodTriples++;
+      }
+    }
+  }
+  check('fixed triples that separate all 12', goodTriples === 1992 && triples === 88560, `${goodTriples} of ${triples}`);
   check('two adaptive beams are not enough', !canForce(worlds, beams, 2));
   check('three adaptive beams are enough', canForce(worlds, beams, 3));
   const long = beams.filter((b) => b.split('-').length === 3);

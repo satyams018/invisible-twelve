@@ -150,6 +150,33 @@ export function minimalConflict(ctx, history) {
   return [];
 }
 
+/**
+ * "What if the machine had answered differently?"
+ * Keeps shots before `turn`, replaces the answer at `turn` with `reading`,
+ * then re-fires the player's later beams and lets the adversary answer them
+ * afresh. Stops early if the object becomes identified.
+ */
+export function counterfactual(ctx, game, turn, reading) {
+  if (!Number.isInteger(turn) || turn < 0 || turn >= game.history.length) {
+    throw new Error('No such shot');
+  }
+  let branch = fire(ctx, { ...game, history: game.history.slice(0, turn) }, game.history[turn].beamId, reading);
+  for (const { beamId } of game.history.slice(turn + 1)) {
+    if (status(ctx, branch).solved) break;
+    branch = fire(ctx, branch, beamId);
+  }
+  return branch;
+}
+
+/** Readings the machine could legally have given at `turn`, besides the real one. */
+export function alternativeReadings(ctx, game, turn) {
+  const before = replay(ctx, game)[turn];
+  const { beamId, reading: actual } = game.history[turn];
+  return [...solverFor(ctx, game.levelId).split(before, beamId).keys()]
+    .filter((r) => r !== actual)
+    .sort((a, b) => a - b);
+}
+
 // --- Shareable transcripts ---------------------------------------------------
 // Format: v1;<levelId>;<mode>;<cells-key>:<reading>,...
 // Beams are written by their cell sequence (e.g. 000-011-022), not internal ids,
