@@ -79,3 +79,12 @@ test('the printed playbook names every card within three questions, for every ca
     assert.ok(asked <= 3, `card ${w.letter} needed ${asked}`);
   }
 });
+
+test('the reveal headline leads with the outcome', async () => {
+  const { revealHeading } = await import('../ui/reveal.js');
+  assert.equal(revealHeading({ solved: true, letter: 'D', shots: 3 }), 'It was D, in 3 shots. Every answer fit.');
+  assert.equal(revealHeading({ solved: true, letter: 'A', shots: 1 }), 'It was A, in 1 shot. Every answer fit.');
+  assert.equal(revealHeading({ solved: false, shots: 3, losingTurn: 1 }), 'You lost control at shot 2. Every answer still fit.');
+  assert.equal(revealHeading({ solved: false, shots: 2, losingTurn: -1 }), 'This case cannot be won. Every answer fit.');
+  assert.equal(revealHeading({ solved: true, letter: 'D', shots: 3, branch: true }), 'An alternative timeline.');
+});

@@ -26,7 +26,7 @@ The [demo video](docs/demo.mp4) was recorded by driving the live game in headles
 | 2:15 | Press **Design an experiment** and pick any two beams. | No pair works. Only 1,992 of 88,560 sets of three do. Adaptive play is far easier. |
 | 2:40 | Open [**Print the cards**](https://satyams018.github.io/invisible-twelve/print.html). | The machine's whole strategy, printed as a tree two people can play with on paper. |
 
-To check the maths without trusting the page: `npm ci && npm run check` runs 68 tests (5 of them in headless Chrome) and an independent brute-force checker.
+To check the maths without trusting the page: `npm ci && npm run check` runs 71 tests (7 of them in headless Chrome) and an independent brute-force checker.
 
 ## Why it exists
 
@@ -70,7 +70,7 @@ ES modules don't load from `file://`, so open the page through the server, or an
 ### Check the claims
 
 ```bash
-npm test                                  # 68 tests: game logic, cross-check, headless Chrome, council gate
+npm test                                  # 71 tests: game logic, cross-check, headless Chrome, council gate
 npm run verify                            # independent brute-force checker
 node verify/independent.mjs "v1;classic;play;000-011-022:1,001-100:0,011-110:0"   # check one game
 npm run lint
