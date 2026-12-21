@@ -6,12 +6,12 @@
   "private": true,
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test 'test/*.test.js'",
     "verify": "node verify/independent.mjs",
-    "check": "node --test test/ && node verify/independent.mjs",
+    "check": "node --test 'test/*.test.js' && node verify/independent.mjs",
     "lint": "eslint .",
     "serve": "node scripts/serve.mjs"
   },

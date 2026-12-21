@@ -8,7 +8,7 @@ Can you force it to commit? And when it escapes, can you prove it didn't cheat?
 
 **Discipline:** Freestyle (Code Olympics Winter 2026)
 
-**Play now:** _add the GitHub Pages link here_  ·  **Demo video:** _add link_  ·  **Print the cards:** [`print.html`](print.html)
+**Play now:** [satyams018.github.io/invisible-twelve](https://satyams018.github.io/invisible-twelve/)  ·  **Demo video:** _add link_  ·  **Print the cards:** [`print.html`](print.html)
 
 ![Mid-game: one beam fired, six arrangements still fit](docs/img/play.png)
 
@@ -37,10 +37,10 @@ Because the machine's moves look like cheating, the game gives you three ways to
 
 ## How to run it
 
-Requires Node.js 20 or newer. There are no runtime dependencies and no build step.
+Requires Node.js 22 or newer. There are no runtime dependencies and no build step.
 
 ```bash
-git clone <this repo> && cd invisible-twelve
+git clone https://github.com/satyams018/invisible-twelve.git && cd invisible-twelve
 npm ci              # dev tools only: ESLint
 npm run serve       # then open http://localhost:8080/
 ```
