@@ -90,18 +90,52 @@ function canForce(worlds, beams, shots) {
   });
 }
 
+// The four cases, restated here instead of imported from core/levels.js, so a
+// wrong budget or beam filter in the game shows up as a disagreement.
+// corners: the beam's cells change in all three coordinates (a space diagonal).
+// long: the beam crosses the whole cube (three cells).
+const changesEveryAxis = (beam) => [0, 1, 2].every((i) => new Set(beam.split('-').map((c) => c[i])).size > 1);
+const CASES = {
+  classic: { budget: 3, allows: () => true },
+  corners: { budget: 3, allows: changesEveryAxis },
+  long: { budget: 4, allows: (beam) => beam.split('-').length === 3 },
+  two: { budget: 2, allows: () => true },
+};
+const MODES = ['play', 'reverse'];
+const SHOT = /^([0-2]{3}(?:-[0-2]{3})+):([0-3])$/; // one beam key, a colon, one digit 0-3
+
+/**
+ * Replay a shared game under the verifier's own rules. Returns
+ * { ok, steps, survivors } or { ok: false, error, steps }.
+ * The shot list may be left off: "v1;classic;play" is an empty game.
+ */
 export function checkTranscript(worlds, beams, text) {
-  const [version, , , shots = ''] = String(text).split(';');
-  if (version !== 'v1') return { ok: false, error: `unknown version ${version}` };
-  let alive = worlds;
   const steps = [];
+  const fail = (error) => ({ ok: false, error, steps });
+  if (typeof text !== 'string' || text.length > 400) return fail('transcript is missing or longer than 400 characters');
+  const fields = text.split(';');
+  const [version, caseId, mode, shots = ''] = fields;
+  if (version !== 'v1') return fail(`unknown version ${version}`);
+  if (fields.length < 3 || fields.length > 4) return fail(`expected 4 fields separated by ";", found ${fields.length}`);
+  if (!MODES.includes(mode)) return fail(`unknown mode ${mode}`);
+  if (!Object.hasOwn(CASES, caseId)) return fail(`unknown case ${caseId}`);
+  const rules = CASES[caseId];
+
+  let alive = worlds;
   for (const part of shots ? shots.split(',') : []) {
-    const [beam, r] = part.split(':');
-    const canonical = beams.find((b) => b === beam || b === beam.split('-').reverse().join('-'));
-    if (!canonical) return { ok: false, error: `not a beam: ${beam}` };
-    alive = alive.filter((w) => count(w, canonical) === Number(r));
-    steps.push({ beam, reading: Number(r), alive: alive.map((w) => w.letter).join('') });
-    if (!alive.length) return { ok: false, error: `no world fits after ${part}`, steps };
+    const match = SHOT.exec(part);
+    if (!match) return fail(`malformed shot "${part}" (expected cells:reading, e.g. 000-011-022:1)`);
+    const [, beam, digit] = match;
+    const reading = Number(digit);
+    // Keys must be written exactly as the game writes them (smaller end first).
+    if (!beams.includes(beam)) return fail(`not a beam: ${beam}`);
+    if (!rules.allows(beam)) return fail(`beam ${beam} is not allowed in the ${caseId} case`);
+    if (steps.length >= rules.budget) return fail(`shot ${steps.length + 1} is over the ${caseId} budget of ${rules.budget}`);
+    if (alive.length === 1) return fail(`shot ${steps.length + 1} comes after the object was already identified`);
+    if (reading > beam.split('-').length) return fail(`beam ${beam} passes ${beam.split('-').length} cells and cannot read ${reading}`);
+    alive = alive.filter((w) => count(w, beam) === reading);
+    steps.push({ beam, reading, alive: alive.map((w) => w.letter).join('') });
+    if (!alive.length) return fail(`no world fits after ${part}`);
   }
   return { ok: true, steps, survivors: alive.map((w) => w.letter).join('') };
 }
@@ -166,7 +200,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const t = checkTranscript(worlds, beams, transcript);
     for (const s of t.steps ?? []) console.log(`      ${s.beam} read ${s.reading} -> still possible: ${s.alive}`);
     console.log(t.ok ? `PASS  transcript is consistent; survivors ${t.survivors}` : `FAIL  transcript: ${t.error}`);
-    if (!t.ok) results.push({ pass: false });
+    results.push({ name: 'transcript', pass: t.ok }); // counted whether it passes or fails
   }
   const failed = results.filter((r) => !r.pass).length;
   console.log(`\n${results.length - failed}/${results.length} checks passed in ${Math.round(performance.now() - started)} ms`);

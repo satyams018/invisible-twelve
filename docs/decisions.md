@@ -30,7 +30,7 @@ Short records of the choices that shape the project, with the alternatives consi
 
 **Choice.** `verify/independent.mjs` imports nothing from `core/`. It brute-forces all 19,683 height maps, discovers beams from cell pairs, and searches the game tree on plain arrays.
 
-**Why.** Two different implementations that agree on all 984 readings and on the 2/3/4-shot results give stronger evidence than many tests of one implementation. It also checks any transcript from the command line.
+**Why.** Two different implementations that agree on all 984 readings and on the 2/3/4-shot results give stronger evidence than many tests of one implementation. It also checks any transcript from the command line, under its own copy of the four cases (budgets and allowed beams). Trade-off: the rules now live in two places. A test feeds both the same hostile links and fails if their verdicts or survivors differ, so a drift shows up in CI.
 
 ## 5. Dimetric rather than isometric drawing
 

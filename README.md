@@ -26,7 +26,7 @@ The [demo video](docs/demo.mp4) was recorded by driving the live game in headles
 | 2:15 | Press **Design an experiment** and pick any two beams. | No pair works. Only 1,992 of 88,560 sets of three do. Adaptive play is far easier. |
 | 2:40 | Open [**Print the cards**](https://satyams018.github.io/invisible-twelve/print.html). | The machine's whole strategy, printed as a tree two people can play with on paper. |
 
-To check the maths without trusting the page: `npm ci && npm run check` runs 71 tests (7 of them in headless Chrome) and an independent brute-force checker.
+To check the maths without trusting the page: `npm ci && npm run check` runs 74 tests (7 of them in headless Chrome) and an independent brute-force checker.
 
 ## Why it exists
 
@@ -37,7 +37,7 @@ Splitting evenly is not enough. In [the guided case after its first beam](https:
 Because the machine's moves look like cheating, the game gives you three ways to check it without trusting the page:
 
 1. **The reveal** lists, for every arrangement, the shot that ruled it out and the reading it would have given.
-2. **A transcript** of every game lives in the URL. Anyone can replay it, and [`verify/independent.mjs`](verify/independent.mjs), a separate checker that shares no code with the game, recomputes it.
+2. **A transcript** of every game lives in the URL. Anyone can replay it, and [`verify/independent.mjs`](verify/independent.mjs), a separate checker that shares no code with the game, recomputes it under its own copy of the rules (case, shot budget, allowed beams, readings 0 to 3). A test feeds both the same hostile links and requires the same verdict.
 3. **Paper.** The printable deck includes all twelve cards and the machine's full strategy as a decision tree, so two people can play it, and check it, with no computer.
 
 ## What you can do
@@ -70,7 +70,7 @@ ES modules don't load from `file://`, so open the page through the server, or an
 ### Check the claims
 
 ```bash
-npm test                                  # 71 tests: game logic, cross-check, headless Chrome, council gate
+npm test                                  # 74 tests: game logic, cross-check, headless Chrome, council gate
 npm run verify                            # independent brute-force checker
 node verify/independent.mjs "v1;classic;play;000-011-022:1,001-100:0,011-110:0"   # check one game
 npm run lint
@@ -162,6 +162,20 @@ Any commit whose message ends with "Proposed by the council" was written by the 
 - The 3×3×3 puzzle is small by design, so the solver is exhaustive. Larger cubes would need a different approach.
 - I checked keyboard play, reduced motion and narrow screens by hand in Chrome only. No formal screen-reader audit has been done.
 - The guided case is scripted by beam choice. The machine's replies on it are computed, not hard-coded.
+- A play-mode link may carry any reading some arrangement allows, not only the machine's reply. That is how what-if branches are shared. The game and the verifier check that readings are consistent, not that the machine gave them.
+- Reverse mode (you hold the card) checks your answers for consistency, not honesty.
+- The verifier recomputes the 2-, 3- and 4-shot results from the starting position only; the solver's answers for later positions are tested against the game's own code.
+- The printed cards cover the classic case only. Links longer than 400 characters are refused.
+
+## Prior art
+
+As far as I know, these are the closest ideas:
+
+- **Absurdle** and **Evil Hangman** also use an adversary that avoids committing to an answer, keeping as many candidates as it can. Here the machine keeps the group that needs the most further shots, solved exactly, so the game can say for any position whether a guaranteed win still exists.
+- **Mastermind** and twenty questions: adaptive search, where each question depends on earlier answers. Knuth's 1977 Mastermind strategy is also worst-case (minimax).
+- **Discrete tomography** reconstructs an object from line sums. Each of the twelve arrangements is a 3×3 Latin square read as a height map, which is why the 27 axis readings cannot tell them apart.
+
+I have not found a game that combines an honest adversary solved exactly with an independent program, a URL transcript and a printed tree for checking it.
 
 ## License
 
