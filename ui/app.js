@@ -695,12 +695,13 @@ document.addEventListener('pointerover', onPreview);
 document.addEventListener('focusin', onPreview);
 
 document.addEventListener('keydown', (ev) => {
-  if (ev.target.matches?.('input, select, textarea')) return;
-  if (app.screen === 'reverse' && /^[0-3]$/.test(ev.key)) {
-    $(`[data-action="answer"][data-reading="${ev.key}"]`)?.click();
-  } else if (ev.key === 'f' && app.screen === 'play') {
+  if (ev.target.matches?.('input, select, textarea') || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const key = ev.key.toLowerCase(); // the hint names F and U; Caps Lock or Shift should still work
+  if (app.screen === 'reverse' && /^[0-3]$/.test(key)) {
+    $(`[data-action="answer"][data-reading="${key}"]`)?.click();
+  } else if (key === 'f' && app.screen === 'play') {
     $('[data-action="fire"]')?.click();
-  } else if (ev.key === 'u' && (app.screen === 'play' || app.screen === 'reverse')) {
+  } else if (key === 'u' && (app.screen === 'play' || app.screen === 'reverse')) {
     $('[data-action="undo"]:not([disabled])')?.click();
   }
 });
