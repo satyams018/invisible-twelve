@@ -32,7 +32,7 @@ To check the maths without trusting the page: `npm ci && npm run check` runs 68 
 
 Most deduction games hide a fixed answer and check your guess against it. Here there is no fixed answer. The machine is an honest adversary: it keeps every arrangement consistent with your readings and answers whichever way keeps the hardest cases open. That turns "find the object" into "design an experiment that leaves no escape", which is what real measurement is like. Being unlucky is never the explanation. Either your beams cornered it or they didn't, and the game shows you exactly where you lost control.
 
-Splitting evenly is not enough. In [the guided case after its first beam](https://satyams018.github.io/invisible-twelve/#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1), 50 beams split the six remaining arrangements as evenly as possible, and 14 of them still lose, because what matters is which arrangements a beam leaves together; this happens in 6 of the 842 unsolved positions the game can reach, so the machine plays exact minimax rather than maximising information.
+Splitting evenly is not enough. In [the guided case after its first beam](https://satyams018.github.io/invisible-twelve/#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1), 50 beams split the six remaining arrangements as evenly as possible, and 14 of them still lose. What matters is which arrangements a beam leaves together, not just how many. This happens in 6 of the 842 unsolved positions the game can reach, which is why the machine plays exact minimax instead of maximising information.
 
 Because the machine's moves look like cheating, the game gives you three ways to check it without trusting the page:
 
