@@ -14,11 +14,9 @@
     "check": "node --test 'test/*.test.js' && node verify/independent.mjs",
     "lint": "eslint .",
     "serve": "node scripts/serve.mjs",
-    "council": "node --env-file-if-exists=.env council/run.mjs",
-    "council:dry": "node --env-file-if-exists=.env council/run.mjs --dry-run"
+    "council:apply": "node council/apply.mjs"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",

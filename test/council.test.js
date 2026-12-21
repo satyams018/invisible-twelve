@@ -9,13 +9,13 @@ import { join } from 'node:path';
 
 import { checkPath, planEdits, parseCounts, applyAndCommit } from '../council/gate.mjs';
 import { Review, Verdict, scoresInRange } from '../council/schemas.mjs';
-import { repositorySnapshot, renderLog } from '../council/run.mjs';
+import { loadRound, renderSummary } from '../council/apply.mjs';
 
 test('the judge may only edit game code, tests and docs', () => {
   for (const ok of ['core/worlds.js', 'ui/app.js', 'ui/style.css', 'test/x.test.js', 'verify/independent.mjs', 'docs/decisions.md', 'README.md', 'index.html', 'print.html']) {
     assert.equal(checkPath(ok), null, ok);
   }
-  for (const bad of ['package.json', '.github/workflows/ci.yml', 'council/run.mjs', '.env', 'LICENSE', '../x.js', '/etc/passwd', 'core/../package.json', 'scripts/serve.mjs', 'test/helper.js', '']) {
+  for (const bad of ['package.json', '.github/workflows/ci.yml', 'council/apply.mjs', '.claude/skills/council/SKILL.md', '.env', 'LICENSE', '../x.js', '/etc/passwd', 'core/../package.json', 'scripts/serve.mjs', 'test/helper.js', '']) {
     assert.notEqual(checkPath(bad), null, bad);
   }
 });
@@ -76,15 +76,38 @@ test('scores outside 0-10 are caught, and well-formed reviews and verdicts parse
   assert.ok(Verdict.safeParse({ chosen: ['p'], reasoning: 'r', edits: [{ path: 'core/a.js', find: 'a', replace: 'b' }], commitMessage: 'feat: x', commitBody: 'y' }).success);
 });
 
-test('the snapshot sends source, tests and docs, but not media or dependencies', () => {
-  const snap = repositorySnapshot();
-  for (const p of ['core/session.js', 'ui/app.js', 'test/core.test.js', 'README.md', 'docs/decisions.md']) assert.ok(snap.includes(`=== ${p} ===`), p);
-  for (const p of ['docs/demo.mp4', 'docs/img/play.png', 'node_modules', '.env']) assert.ok(!snap.includes(`=== ${p}`), p);
+function roundDir(overrides = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'round-test-'));
+  const scores = { functionality: 8, mastery: 8, quality: 9, innovation: 8 };
+  const review = { scores, strongest: 's', weakest: 'w', proposals: [{ id: 'p', title: 't', criterion: 'quality', rationale: 'r', files: ['core/a.js'], size: 'small' }] };
+  const debate = { critiques: [{ proposalId: 'p', verdict: 'keep', reason: 'r' }], missed: 'none' };
+  const verdict = { chosen: ['p'], reasoning: 'r', edits: [{ path: 'core/a.js', find: 'a', replace: 'b' }], commitMessage: 'feat: x', commitBody: 'y' };
+  const files = { 'review-a.json': review, 'review-b.json': review, 'debate-a.json': debate, 'debate-b.json': debate, 'verdict.json': verdict, ...overrides };
+  for (const [name, data] of Object.entries(files)) {
+    if (data !== undefined) writeFileSync(join(dir, name), typeof data === 'string' ? data : JSON.stringify(data));
+  }
+  return dir;
+}
+
+test('loadRound accepts a complete round written by the subagents', () => {
+  const round = loadRound(roundDir());
+  assert.equal(round.verdict.commitMessage, 'feat: x');
+  assert.equal(round.debate.aOnB.critiques[0].verdict, 'keep');
 });
 
-test('renderLog produces a readable record even for an incomplete round', () => {
-  const md = renderLog({ startedAt: 't', outcome: 'rejected', reason: 'checks failed', estimatedCostUsd: 0.5 });
-  assert.match(md, /Outcome: \*\*rejected\*\* \(checks failed\)/);
+test('loadRound names the file and the problem when a round is broken', () => {
+  assert.throws(() => loadRound(roundDir({ 'verdict.json': undefined })), /verdict\.json is missing/);
+  assert.throws(() => loadRound(roundDir({ 'debate-b.json': '{not json' })), /debate-b\.json is not valid JSON/);
+  assert.throws(() => loadRound(roundDir({ 'verdict.json': { chosen: [] } })), /verdict\.json does not match.*edits/);
+  const bad = { scores: { functionality: 12, mastery: 8, quality: 9, innovation: 8 }, strongest: 's', weakest: 'w', proposals: [] };
+  assert.throws(() => loadRound(roundDir({ 'review-b.json': bad })), /review-b\.json has a score outside/);
+});
+
+test('renderSummary produces a readable record, even when the round never loaded', () => {
+  assert.match(renderSummary('t', null, { outcome: 'rejected', reason: 'verdict.json is missing' }), /Outcome: \*\*rejected\*\* \(verdict\.json is missing\)/);
+  const md = renderSummary('t', loadRound(roundDir()), { outcome: 'committed', branch: 'council/t', sha: 'abc1234' });
+  assert.match(md, /branch `council\/t` \(abc1234\)/);
+  assert.match(md, /Chosen: p/);
 });
 
 // --- the gate end to end, in a throwaway repository -----------------------------
