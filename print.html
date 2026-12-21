@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Invisible Twelve: printable deck</title>
+    <link rel="stylesheet" href="ui/print.css" />
+  </head>
+  <body>
+    <div class="screen-only bar">
+      <p>Print this page (A4 or US Letter). Page 1 is the deck, page 2 is the machine's playbook, page 3 is the answer key.</p>
+      <button type="button" onclick="window.print()">Print</button>
+      <a href="./">Back to the game</a>
+    </div>
+    <main id="deck"></main>
+    <script type="module" src="ui/print.js"></script>
+  </body>
+</html>

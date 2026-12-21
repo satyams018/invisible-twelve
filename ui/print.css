@@ -1,0 +1,43 @@
+@page { margin: 12mm; }
+
+body {
+  margin: 0;
+  color: #16241f;
+  background: #fff;
+  font: 11pt/1.4 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+
+.bar { display: flex; gap: 1rem; align-items: center; padding: 0.75rem 1rem; background: #16241f; color: #ede6d3; font-family: system-ui, sans-serif; }
+.bar a { color: #5cc8d6; }
+.bar p { margin: 0; flex: 1; }
+
+.page { max-width: 186mm; margin: 0 auto; padding: 8mm 0; break-after: page; }
+.page:last-child { break-after: auto; }
+h1, h2 { margin: 0 0 3mm; }
+.intro { margin: 0 0 5mm; max-width: 70ch; }
+.small { font-size: 9pt; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+.card { border: 1px dashed #777; padding: 3mm; break-inside: avoid; }
+.card .letter { font-size: 20pt; font-weight: 600; }
+.card .key { font: 7pt/1.3 system-ui, sans-serif; color: #555; margin-top: 1mm; }
+.layers { width: 100%; height: auto; }
+.lc.on { fill: #c47d14; }
+.lc.off { fill: none; stroke: #999; }
+.lc-origin { fill: #fff; stroke: #16241f; }
+.layer-label { fill: #555; font: 8px system-ui, sans-serif; text-anchor: middle; }
+
+.tree ul { list-style: none; margin: 1mm 0 2mm; padding-left: 6mm; border-left: 1px solid #bbb; }
+.tree p { margin: 0.5mm 0; }
+.tree .if { font-weight: 600; }
+.tree .answer strong { font-size: 12pt; }
+
+table { border-collapse: collapse; width: 100%; margin-top: 4mm; }
+th, td { border: 1px solid #999; padding: 1.5mm 2mm; text-align: center; }
+.score td { height: 8mm; }
+.answers td:nth-child(2) { font-family: ui-monospace, Menlo, monospace; }
+
+@media print {
+  .screen-only { display: none; }
+  .page { padding: 0; }
+}
