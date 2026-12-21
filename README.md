@@ -71,7 +71,7 @@ node verify/independent.mjs "v1;classic;play;000-011-022:1,001-100:0,011-110:0" 
 npm run lint
 ```
 
-Expected verifier output (9 checks, about 0.6 s):
+Expected verifier output (10 checks, under a second):
 
 ```
 PASS  worlds from brute force  (12 of 19683 height maps)
@@ -81,6 +81,7 @@ PASS  no fixed pair of beams separates all 12  (0 separating pairs)
 PASS  fixed triples that separate all 12  (1992 of 88560)
 PASS  two adaptive beams are not enough
 PASS  three adaptive beams are enough
+PASS  first beams that keep a three-shot win  (78 of 82)
 PASS  long-shots case needs four
 PASS  fixture beams A, B, C give 12 distinct signatures
 ```

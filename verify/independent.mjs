@@ -139,6 +139,12 @@ export function runChecks() {
   check('fixed triples that separate all 12', goodTriples === 1992 && triples === 88560, `${goodTriples} of ${triples}`);
   check('two adaptive beams are not enough', !canForce(worlds, beams, 2));
   check('three adaptive beams are enough', canForce(worlds, beams, 3));
+  const goodFirst = beams.filter((b) => {
+    const groups = new Map();
+    for (const w of worlds) groups.set(count(w, b), [...(groups.get(count(w, b)) ?? []), w]);
+    return [...groups.values()].every((g) => canForce(g, beams, 2));
+  }).length;
+  check('first beams that keep a three-shot win', goodFirst === 78, `${goodFirst} of ${beams.length}`);
   const long = beams.filter((b) => b.split('-').length === 3);
   check('long-shots case needs four', !canForce(worlds, long, 3) && canForce(worlds, long, 4));
 
