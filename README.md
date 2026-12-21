@@ -26,7 +26,7 @@ The [demo video](docs/demo.mp4) was recorded by driving the live game in headles
 | 2:15 | Press **Design an experiment** and pick any two beams. | No pair works. Only 1,992 of 88,560 sets of three do. Adaptive play is far easier. |
 | 2:40 | Open [**Print the cards**](https://satyams018.github.io/invisible-twelve/print.html). | The machine's whole strategy, printed as a tree two people can play with on paper. |
 
-To check the maths without trusting the page: `npm ci && npm run check` runs 47 tests (4 of them in headless Chrome) and an independent brute-force checker.
+To check the maths without trusting the page: `npm ci && npm run check` runs 58 tests (4 of them in headless Chrome) and an independent brute-force checker.
 
 ## Why it exists
 
@@ -68,7 +68,7 @@ ES modules don't load from `file://`, so open the page through the server, or an
 ### Check the claims
 
 ```bash
-npm test                                  # 47 tests: generators, solver, sessions, design, cross-check, headless Chrome
+npm test                                  # 58 tests: game logic, cross-check, headless Chrome, council gate
 npm run verify                            # independent brute-force checker
 node verify/independent.mjs "v1;classic;play;000-011-022:1,001-100:0,011-110:0"   # check one game
 npm run lint
@@ -93,7 +93,25 @@ The browser tests start the local server and load real pages in headless Chrome.
 
 CI runs lint, the test suite (including the browser tests) and the verifier on every push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-## The puzzle, precisely
+## Review council (development tool)
+
+`council/` holds a small multi-model review loop used while building the project. It is not part of the game.
+
+1. **Two reviewers** (Claude Opus 5.5 and Claude Sonnet 5.5) each read the source, tests and README. They score the project against the contest's published criteria ([`council/criteria.md`](council/criteria.md)) and propose specific improvements.
+2. **Debate:** each reviewer critiques the other's proposals (keep, revise or drop) and names what the other missed.
+3. **The judge** (Claude Opus 5.5) picks one or two proposals and writes exact edits, returned as schema-validated JSON.
+4. **The gate** is plain code, not a model ([`council/gate.mjs`](council/gate.mjs)). It applies the edits in a separate git worktree on a new `council/…` branch, and commits only if lint, every test and the independent verifier pass and the test count did not shrink. It refuses edits outside the game code, tests and docs, and refuses edits that skip tests. Nothing reaches `main` until a person reviews and merges the branch.
+
+```bash
+ant auth login        # or put ANTHROPIC_API_KEY in .env (see .env.example)
+npm run council:dry   # reviews, debate and verdict only; changes nothing
+npm run council       # full round; passing changes land on a council/... branch
+git log -p main..council/<branch>   # review, then merge or delete
+```
+
+Each round writes its reviews, debate, verdict, outcome and estimated cost to `council/logs/` (git-ignored). A round costs roughly $0.50–$2.
+
+
 
 - **Cells** are (x, y, z) with each coordinate in {0, 1, 2}. The corner (0,0,0) is marked and never moves. Rotating the contents counts as a different arrangement.
 - **Worlds.** Each axis line holding exactly one bead means each column (x, y) has one height z, and the height map is a 3×3 Latin square. There are exactly 12.
@@ -144,6 +162,8 @@ This project was built during the contest window with Claude Code (Claude Opus 5
 - caught its own mistakes through tests. For example, it first expected 13 diagonal directions instead of 10, and a test exposed that.
 
 All claims in this README come from the test suite or the verifier, not from the model.
+
+Any commit whose message ends with "Proposed by the council" was written by the review council described above, then checked by the test gate and merged by hand.
 
 ## Limitations
 

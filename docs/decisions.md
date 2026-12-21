@@ -45,3 +45,13 @@ Short records of the choices that shape the project, with the alternatives consi
 **Why.** Judges and players can open it from any static host. The UI is a handful of panels re-rendered from state, which doesn't need a virtual DOM.
 
 **Trade-off.** Re-rendering panels with `innerHTML` is simple but would not scale to a large UI. All interpolated text goes through an escaping helper.
+
+## 7. A review council whose output must pass a code gate
+
+**Choice.** Two reviewer models (Claude Opus 5.5 and Claude Sonnet 5.5) review independently, then critique each other. A judge model writes edits as schema-validated JSON. A plain-code gate applies them in a git worktree on a new branch and commits only if lint, all tests and the verifier pass and the suite did not shrink. A person merges.
+
+**Why.** Two different models disagree more usefully than one model asked twice, and the debate filters weak ideas before any code is written. The judge never runs commands or touches the working copy. Every safety decision is made by deterministic code, so a confident but wrong model can't land a regression.
+
+**Alternatives.** A free-roaming coding agent with shell access would need less glue code, but its actions are harder to bound and to explain. Letting the judge commit straight to `main` was rejected: a change can pass the tests and still make the game worse, and only a person can judge that.
+
+**Limits.** The gate only knows what the tests know. Model-written tests run on the local machine during the gate. Edits are capped at 12 per round and 20,000 characters, and restricted to game code, tests and docs.
