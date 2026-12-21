@@ -53,7 +53,7 @@ test('the intro renders the cube, the desk and twelve cards', opts, async () => 
 
 test('a shared winning game replays to the reveal with eleven cards ruled out', opts, async () => {
   const html = await dom('#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1%2C001-100%3A0%2C011-110%3A0');
-  assert.match(html, /Every answer fit/);
+  assert.match(html, /It was [A-L], in 3 shots\. Every answer fit\./);
   assert.equal((html.match(/class="card gone/g) ?? []).length, 11);
   assert.match(html, /What if it read 3\?/);
 });
@@ -69,6 +69,18 @@ test('a reverse link draws the beam the machine is asking about on the cube', op
   assert.match(html, /Beam 2: /);
   assert.equal((html.match(/class="beam preview"/g) ?? []).length, 1);
   assert.match(html, /U undoes the last answer/);
+});
+
+test('in play, Fire sits above the beam list so it stays on screen after picking', opts, async () => {
+  const html = await dom('#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1');
+  const fire = html.indexOf('data-action="fire"');
+  assert.ok(fire > 0 && fire < html.indexOf('class="beams"'));
+});
+
+test('the README lost-game link leads the reveal with where control was lost', opts, async () => {
+  const html = await dom('#g=v1%3Bclassic%3Bplay%3B000-011-022%3A1%2C000-011-022%3A1%2C000-011-022%3A1');
+  assert.match(html, /You lost control at shot 2\. Every answer still fit\./);
+  assert.ok(html.indexOf('data-action="rewind"') < html.indexOf('class="log"'));
 });
 
 test('the print deck renders twelve cards and the playbook', opts, async () => {

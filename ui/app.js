@@ -26,6 +26,7 @@ import { entropyTrap } from '../core/strategy.js';
 import { cubeSVG, layersSVG } from './iso.js';
 import { shortcutHint } from './shortcuts.js';
 import { freshView, gameLink } from './view-state.js';
+import { revealHeading } from './reveal.js';
 
 const ctx = createContext();
 const { worlds, beams } = ctx;
@@ -200,7 +201,7 @@ function deskIntro() {
     <p class="lede">Every straight line through this cube, along any axis, passes through exactly one bead. Those 27 readings fit ${worlds.length} different arrangements.</p>
     ${scanPanels(w, app.swapped)}
     <div class="row">
-      <button type="button" class="primary" data-action="swap">Swap the object</button>
+      <button type="button" class="${app.swapped ? '' : 'accent'}" data-action="swap">Swap the object</button>
     </div>
     <p class="muted small">You get three diagonal beams. A machine answers each one, and it is allowed to keep every arrangement that fits open for as long as it likes. It is never allowed to give a reading that no arrangement could produce.</p>
     <div class="row">
@@ -246,8 +247,8 @@ function deskPlay() {
   }
 
   const verdict = st.canForce
-    ? `<p class="verdict safe">You can still force a single answer in ${st.shotsLeft} ${st.shotsLeft === 1 ? 'shot' : 'shots'}.</p>`
-    : `<p class="verdict lost">The machine can now escape whatever you do. Use your shots to learn why.</p>`;
+    ? `<h2 class="verdict safe">You can still force a single answer in ${st.shotsLeft} ${st.shotsLeft === 1 ? 'shot' : 'shots'}.</h2>`
+    : `<h2 class="verdict lost">The machine can now escape whatever you do. Use your shots to learn why.</h2>`;
 
   const list = suggestions(st.mask)
     .map((id) => {
@@ -264,24 +265,24 @@ function deskPlay() {
     .join('');
 
   return `
-    <h2>${esc(level.name)}</h2>
+    <p class="case-label">${esc(level.name)}</p>
     <div class="tally">
       <span><span class="num">${st.count}</span><span class="what">arrangements still fit</span></span>
       <span><span class="num">${st.shotsLeft}</span><span class="what">${st.shotsLeft === 1 ? 'shot' : 'shots'} left</span></span>
     </div>
     ${verdict}
     ${app.tour && tourText ? `<p class="guide">${tourText}${trapNote}</p>` : `<p class="muted small">${esc(level.blurb)}</p>`}
+    <div class="row fire-row">
+      <button type="button" class="primary" data-action="fire" ${app.selected === null ? 'disabled' : ''}>Fire the beam</button>
+      <button type="button" data-action="hint">Show a best beam</button>
+      <button type="button" data-action="undo" ${app.game.history.length ? '' : 'disabled'}>Undo</button>
+    </div>
+    <p class="small muted selected-split">${app.selected !== null ? esc(splitText(st.mask, app.selected)) : 'Pick a beam below. Its possible readings show here before you fire.'}</p>
     <ul class="beams" aria-label="Beams to try">${list}</ul>
     <details class="all-beams"><summary>Every legal beam (${solver.allowed.length})</summary>
       <label class="visually-hidden" for="beam-select">Choose any beam</label>
       <select id="beam-select"><option value="">Choose a beam</option>${options}</select>
     </details>
-    ${app.selected !== null ? `<p class="small muted">${esc(splitText(st.mask, app.selected))}</p>` : ''}
-    <div class="row">
-      <button type="button" class="primary" data-action="fire" ${app.selected === null ? 'disabled' : ''}>Fire the beam</button>
-      <button type="button" data-action="hint">Show a best beam</button>
-      <button type="button" data-action="undo" ${app.game.history.length ? '' : 'disabled'}>Undo</button>
-    </div>
     <p class="small muted">${shortcutHint('play')}</p>
     ${shotLog(app.game)}
     ${app.original ? `<p class="small muted">You rewound an earlier game. <button type="button" data-action="restore">Put the original back</button></p>` : ''}`;
@@ -324,6 +325,7 @@ function deskReveal() {
     .join('');
 
   let story = '';
+  let control = ''; // where control was lost, shown right under the headline
   if (st.solved) {
     // The last two worlds standing and the shot that parted them.
     const last = app.game.history.length - 1;
@@ -348,11 +350,10 @@ function deskReveal() {
     }
     if (losing && losing.turn >= 0) {
       const best = solver.bestBeams(steps[losing.turn])[0];
-      story += `<p class="verdict lost">You lost control at shot ${losing.turn + 1}.</p>
-        <p>Before that shot, ${esc(beamLabel(beams[best]))} would still have guaranteed a single answer. A beam that splits the last two is not always the beam that wins.</p>
+      control = `<p>Before shot ${losing.turn + 1}, ${esc(beamLabel(beams[best]))} would still have guaranteed a single answer. A beam that splits the last two is not always the beam that wins.</p>
         <div class="row"><button type="button" class="primary" data-action="rewind" data-turn="${losing.turn}">Rewind to before shot ${losing.turn + 1}</button></div>`;
     } else if (losing && losing.turn === -1) {
-      story += `<p class="verdict lost">This case cannot be won. The best possible play needs ${solver.depth(FULL_MASK)} shots and you had ${app.game.budget}.</p>`;
+      control = `<p>The best possible play needs ${solver.depth(FULL_MASK)} shots and you had ${app.game.budget}.</p>`;
     }
   }
 
@@ -360,9 +361,16 @@ function deskReveal() {
     ? `<div class="guide"><p>${esc(app.branch.note)}</p><button type="button" data-action="branch-back">Back to what actually happened</button></div>`
     : '';
   return `
-    <h2>${app.branch ? 'An alternative timeline.' : 'Every answer fit.'}</h2>
+    <h2>${revealHeading({
+      solved: st.solved,
+      letter: st.solved ? LETTERS[maskMembers(st.mask)[0]] : undefined,
+      shots: app.game.history.length,
+      losingTurn: st.solved ? null : losing?.turn,
+      branch: Boolean(app.branch),
+    })}</h2>
     ${branchBox}
     <p class="lede">The machine never picked an object in advance. It kept every arrangement that matched your readings, and answered whichever way kept the most hard cases open.</p>
+    ${control}
     <ol class="log">${timeline}</ol>
     ${story}
     <h3>Check it without trusting this page</h3>
@@ -501,10 +509,14 @@ function renderCards() {
     .join('');
 }
 
+// Which header mode is on screen, so the nav can mark it.
+const NAV_FOR_SCREEN = { play: 'start-play', reveal: 'start-play', reverse: 'start-reverse', design: 'start-design' };
+
 function render() {
   // In reverse mode the machine's question must be known before the cube is
   // drawn, or the cube shows the previous beam (or none) while the desk asks the new one.
   if (app.screen === 'reverse') app.selected = machineQuestion(ctx, app.game);
+  document.querySelectorAll('.top nav [data-action]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.action === NAV_FOR_SCREEN[app.screen])));
   renderStage();
   renderDesk();
   renderCards();
