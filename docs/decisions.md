@@ -40,7 +40,7 @@ Short records of the choices that shape the project, with the alternatives consi
 
 ## 6. No framework, no build step
 
-**Choice.** Vanilla ES modules, SVG and CSS. The only npm dependency is ESLint, for development.
+**Choice.** Vanilla ES modules, SVG and CSS. The game has no npm dependencies; ESLint, and the Claude SDK and zod for the review council, are development-only.
 
 **Why.** Judges and players can open it from any static host. The UI is a handful of panels re-rendered from state, which doesn't need a virtual DOM.
 
