@@ -147,7 +147,7 @@ See [`docs/decisions.md`](docs/decisions.md) for the main design choices and the
 
 AI wrote nearly all of this repository, so here is plainly who did what.
 
-**Me.** I brought the concept and a written plan: twelve Latin-square arrangements of a 3×3×3 cube with identical readings along all 27 axis lines, an adversary that never commits to one, and a reveal proving it never cheated. I asked Claude Code to improve it through brainstorming and research. I chose the council design (Opus and Sonnet reviewers, an Opus judge, changes on a branch, runs only when I start it), later required no per-token API billing (so the API runner became subagents), chose each round's focus and approved every push.
+**Me.** I brought the concept and a written plan: twelve Latin-square arrangements of a 3×3×3 cube with identical readings along all 27 axis lines, an adversary that never commits to one, and a reveal proving it never cheated. I asked Claude Code to improve it through brainstorming and research. I chose the council design (Opus and Sonnet reviewers, an Opus judge, changes on a branch, runs only when I start it) and approved every push.
 
 **Claude Code (Claude Opus 5.5)** did the engineering. It:
 
@@ -156,9 +156,9 @@ AI wrote nearly all of this repository, so here is plainly who did what.
 - ran lint, tests and the verifier before committing code. Once it committed a fix to `scripts/serve.mjs` with its test failing, because a shell `&&` chain checked grep's exit code, not the test's. It was amended before any push; it now checks the real exit code;
 - made the merge commits, on my standing instruction to merge if the score improved, after the gate passed and it reviewed the diff.
 
-**The review council** ([`council/`](council/), [`.claude/skills/council/`](.claude/skills/council/SKILL.md)) is Claude subagents: two reviewers who critique each other, and a judge who writes edits. Commits carrying the line "Proposed by the council (…)" were made by the gate ([`council/apply.mjs`](council/apply.mjs), [`council/gate.mjs`](council/gate.mjs)) only if lint, every test and the verifier passed and the test count did not shrink. The round-4 interface changes were the judge's plan, implemented by Claude Code directly, not through the gate. In round 3 the reviewers corrected each other (wrong six arrangements; 3,828 beam pairs instead of 3,321). In round 5 a reviewer found the verifier passed 15 of 29 hostile transcripts the game rejects, since tightened in `verify/independent.mjs`. Round logs stay local in `council/logs/` (git-ignored).
+**The review council** ([`council/`](council/), [`.claude/skills/council/`](.claude/skills/council/SKILL.md)) is Claude subagents: two reviewers who critique each other, and a judge who writes edits. Commits carrying the line "Proposed by the council (…)" were made by the gate ([`council/apply.mjs`](council/apply.mjs), [`council/gate.mjs`](council/gate.mjs)) only if lint, every test and the verifier passed and the test count did not shrink.
 
-**Checks.** The maths figures in this README are checked by [`test/readme.test.js`](test/readme.test.js) and the verifier; the test total and video length are updated by hand. Every commit is under my git identity with a `Co-Authored-By: Claude Opus 5.5` trailer, dated 21 December 2026. Claude Code drafted this section; the council checked it against the git history.
+**Checks.** The maths figures in this README are checked by [`test/readme.test.js`](test/readme.test.js) and the verifier; the test total and video length are updated by hand. Every commit is under my git identity with a `Co-Authored-By: Claude Opus 5.5` trailer, dated 21 December 2026. Claude Code drafted this section from the git history.
 
 ## Limitations
 
