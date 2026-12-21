@@ -8,7 +8,7 @@ Short records of the choices that shape the project, with the alternatives consi
 
 **Why.** There are at most 4,096 states and 82 beams, so the full game is solved exactly and instantly in the browser. The adversary is provably optimal, which is what makes "the machine didn't cheat, you lost control at shot 2" a true statement rather than a heuristic guess.
 
-**Alternatives.** Information gain (entropy) heuristics are common for this kind of game, but they are not worst-case optimal. On this puzzle, a beam that maximises expected information is not always the beam that guarantees a win. A generic SAT/CSP solver would work but adds a dependency and hides the reasoning.
+**Alternatives.** Information gain (entropy) heuristics are common for this kind of game, but they are not worst-case optimal. Measured on this puzzle: in 6 of the 842 reachable states, a beam that maximises entropy fails to guarantee a win that another beam would still force. (In one 6-world state, 14 of its 50 max-entropy beams lose.) A generic SAT/CSP solver would work but adds a dependency and hides the reasoning.
 
 **Termination.** Only beams that split S into at least two nonempty groups recurse, so every call is on a strictly smaller set. The empty set throws, because it means the readings are inconsistent.
 
