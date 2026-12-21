@@ -17,7 +17,10 @@ import {
   encodeTranscript,
   decodeTranscript,
   ContradictionError,
+  counterfactual,
+  alternativeReadings,
 } from '../core/session.js';
+import { signatureGroups, countSeparatingSets } from '../core/design.js';
 import { cubeSVG, layersSVG } from './iso.js';
 
 const ctx = createContext();
@@ -46,7 +49,11 @@ const app = {
   countForMe: false,
   error: null,
   conflict: null,
+  branch: null, // { from: transcript, note } when viewing a "what if" timeline
+  design: [], // experiment designer: beam ids chosen in advance
 };
+
+let tripleStats = null; // computed on first use: about 70 ms
 
 // --- helpers ---------------------------------------------------------------
 
@@ -99,7 +106,10 @@ function setHash() {
 
 function renderStage() {
   const st = status(ctx, app.game);
-  const fired = app.game.history.map(({ beamId, reading: r }) => ({ cells: beams[beamId].cells, kind: 'fired', label: r }));
+  const fired =
+    app.screen === 'design'
+      ? app.design.map((id, i) => ({ cells: beams[id].cells, kind: 'preview', label: i + 1 }))
+      : app.game.history.map(({ beamId, reading: r }) => ({ cells: beams[beamId].cells, kind: 'fired', label: r }));
   const extra = [];
   const pending = app.preview ?? app.selected;
   if (pending !== null && app.screen !== 'reveal') extra.push({ cells: beams[pending].cells, kind: 'preview' });
@@ -154,6 +164,12 @@ function renderStage() {
         : cells.some((c) => c.kind.startsWith('solid'))
           ? `Solid beads are in all ${alive.length} arrangements that still fit. A ring's number says in how many of them it appears.`
           : `No bead position is shared by all ${alive.length} arrangements yet. A ring's number says in how many of them it appears.`;
+  }
+
+  if (app.screen === 'design' && app.pins.length === 0) {
+    caption = app.design.length
+      ? `Your experiment: ${app.design.length} ${app.design.length === 1 ? 'beam' : 'beams'}, numbered. The rings overlay all twelve arrangements.`
+      : 'All twelve arrangements overlaid. Choose beams on the right.';
   }
 
   $('#stage').innerHTML =
@@ -283,9 +299,15 @@ function deskReveal() {
   const timeline = app.game.history
     .map(({ reading: r }, i) => {
       const out = worlds.filter((_, w) => gone[w]?.turn === i);
+      const alts = alternativeReadings(ctx, app.game, i);
+      const whatIf = alts.length
+        ? `<span class="whatif">${alts
+            .map((a) => `<button type="button" class="link" data-action="whatif" data-turn="${i}" data-reading="${a}">What if it read ${a}?</button>`)
+            .join(' ')}</span>`
+        : '';
       return `<li>Shot ${i + 1} read <span class="r">${r}</span>. ${
         out.length ? `Ruled out ${out.map((w) => `${w.letter} (would read ${gone[w.index].would})`).join(', ')}.` : 'Ruled out nothing.'
-      } Still open: ${maskMembers(steps[i + 1]).map((m) => LETTERS[m]).join(' ')}.</li>`;
+      } Still open: ${maskMembers(steps[i + 1]).map((m) => LETTERS[m]).join(' ')}. ${whatIf}</li>`;
     })
     .join('');
 
@@ -322,8 +344,12 @@ function deskReveal() {
     }
   }
 
+  const branchBox = app.branch
+    ? `<div class="guide"><p>${esc(app.branch.note)}</p><button type="button" data-action="branch-back">Back to what actually happened</button></div>`
+    : '';
   return `
-    <h2>Every answer fit.</h2>
+    <h2>${app.branch ? 'An alternative timeline.' : 'Every answer fit.'}</h2>
+    ${branchBox}
     <p class="lede">The machine never picked an object in advance. It kept every arrangement that matched your readings, and answered whichever way kept the most hard cases open.</p>
     <ol class="log">${timeline}</ol>
     ${story}
@@ -379,18 +405,69 @@ function deskReverse() {
     <div class="row"><button type="button" data-action="undo" ${app.game.history.length ? '' : 'disabled'}>Undo the last answer</button></div>`;
 }
 
+/** How many first beams keep a guaranteed win within the classic budget. */
+function adaptiveFirst() {
+  const solver = solverFor(ctx, 'classic');
+  return solver.allowed.filter((id) => solver.evaluate(FULL_MASK, id).cost <= 3).length;
+}
+
+function deskDesign() {
+  tripleStats ??= countSeparatingSets(ctx, beams.map((b) => b.id), 3);
+  const groups = signatureGroups(ctx, app.design);
+  const separated = groups.length === worlds.length;
+  const collisions = groups.filter((g) => g.worlds.length > 1);
+  const slots = [0, 1, 2]
+    .map((slot) => {
+      const id = app.design[slot];
+      const opts = beams
+        .map((b) => `<option value="${b.id}" ${id === b.id ? 'selected' : ''}>${esc(beamLabel(b))} (${b.length} cells)</option>`)
+        .join('');
+      return `<label class="slot">Beam ${slot + 1}
+        <select data-slot="${slot}"><option value="">None</option>${opts}</select></label>`;
+    })
+    .join('');
+  const verdict = !app.design.length
+    ? '<p class="verdict">Choose up to three beams. You fire them all at once and cannot adapt.</p>'
+    : separated
+      ? `<p class="verdict safe">All twelve arrangements give different readings. This experiment always identifies the object.</p>`
+      : `<p class="verdict lost">${collisions.length} ${collisions.length === 1 ? 'group' : 'groups'} of arrangements still read the same: ${collisions
+          .map((g) => g.worlds.map((w) => LETTERS[w]).join(''))
+          .join(', ')}.</p>`;
+  return `
+    <h2>Design an experiment</h2>
+    <p class="lede">In play, you choose each beam after seeing the last reading. Here you commit to every beam before seeing any of them.</p>
+    <div class="slots">${slots}</div>
+    ${verdict}
+    <p class="small muted">No single beam and no pair of beams can do it. Of the ${tripleStats.total.toLocaleString('en')} possible sets of three, only ${tripleStats.separating.toLocaleString('en')} work, about 1 in ${Math.round(tripleStats.total / tripleStats.separating)}. Playing adaptively is far easier: ${adaptiveFirst()} of the ${beams.length} possible first beams still leave a guaranteed three-shot win.</p>
+    <div class="row">
+      <button type="button" data-action="design-random">Try a random set of three</button>
+      <button type="button" data-action="design-clear" ${app.design.length ? '' : 'disabled'}>Clear</button>
+    </div>`;
+}
+
 function renderDesk() {
   const err = app.error ? `<div class="error"><p>${esc(app.error)}</p></div>` : '';
-  const body = { intro: deskIntro, play: deskPlay, reveal: deskReveal, reverse: deskReverse }[app.screen]();
+  const body = { intro: deskIntro, play: deskPlay, reveal: deskReveal, reverse: deskReverse, design: deskDesign }[app.screen]();
   $('#desk').innerHTML = err + body;
   const sel = $('#beam-select');
   if (sel) sel.addEventListener('change', () => select(sel.value === '' ? null : Number(sel.value)));
+  for (const slot of document.querySelectorAll('[data-slot]')) {
+    slot.addEventListener('change', () => {
+      const chosen = [0, 1, 2].map((i) => (i === Number(slot.dataset.slot) ? slot.value : app.design[i] ?? ''));
+      app.design = chosen.filter((v) => v !== '' && v !== undefined).map(Number);
+      render();
+    });
+  }
 }
 
 // --- cards -----------------------------------------------------------------
 
 function renderCards() {
-  const gone = app.screen === 'intro' || app.screen === 'reverse' ? worlds.map(() => null) : eliminations(app.game);
+  const gone = ['intro', 'reverse', 'design'].includes(app.screen) ? worlds.map(() => null) : eliminations(app.game);
+  const designSig = new Map();
+  if (app.screen === 'design' && app.design.length) {
+    for (const g of signatureGroups(ctx, app.design)) for (const w of g.worlds) designSig.set(w, { sig: g.signature, shared: g.worlds.length > 1 });
+  }
   const pending = app.preview ?? app.selected;
   $('#worlds').innerHTML = worlds
     .map((w, i) => {
@@ -400,11 +477,12 @@ function renderCards() {
       const hl = pending !== null ? beams[pending].cells.filter((c) => w.occupied.has(c[0] * 9 + c[1] * 3 + c[2])) : [];
       const readNow = pending !== null && !g ? ` Reads ${hl.length} on the selected beam.` : '';
       const secret = app.screen === 'reverse' && app.secret === i;
-      return `<li class="card ${g ? 'gone' : ''} ${pinA || secret ? 'pinned' : ''} ${pinB ? 'pinned-b' : ''}">
+      const ds = designSig.get(i);
+      return `<li class="card ${g ? 'gone' : ''} ${pinA || secret ? 'pinned' : ''} ${pinB ? 'pinned-b' : ''} ${ds?.shared ? 'collides' : ''}">
         <button type="button" data-action="pin" data-world="${i}" aria-pressed="${pinA || pinB || secret}"
           aria-label="Arrangement ${w.letter}${g ? `, ruled out by shot ${g.turn + 1}` : ''}.${readNow}">
           <span class="faces">
-            <span class="face front"><span class="letter">${w.letter}</span>${pending !== null && !g ? ` <span class="small muted">reads ${hl.length}</span>` : ''}${layersSVG(w.cells, { highlight: hl })}</span>
+            <span class="face front"><span class="letter">${w.letter}</span>${pending !== null && !g ? ` <span class="small muted">reads ${hl.length}</span>` : ''}${ds ? ` <span class="small sig">reads ${[...ds.sig].join(' ')}</span>` : ''}${layersSVG(w.cells, { highlight: hl })}</span>
             <span class="face back"><span class="letter">${w.letter}</span>${g ? `<span class="why">Shot ${g.turn + 1} would read <strong>${g.would}</strong>. The machine said ${g.said}.</span>` : ''}</span>
           </span>
         </button></li>`;
@@ -438,6 +516,7 @@ function startGame(mode, { tour = false } = {}) {
   app.secret = null;
   app.conflict = null;
   app.error = null;
+  app.branch = null;
   if (tour) app.levelId = 'classic';
   $('#case-select').value = app.levelId;
   setHash();
@@ -532,6 +611,46 @@ const actions = {
         app.error = e.message;
       }
     }
+  },
+  whatif(el) {
+    const turn = Number(el.dataset.turn);
+    const r = Number(el.dataset.reading);
+    const from = app.branch?.from ?? encodeTranscript(ctx, app.game);
+    const actual = app.game.history[turn].reading;
+    app.game = counterfactual(ctx, app.game, turn, r);
+    const st = status(ctx, app.game);
+    const outcome = st.solved
+      ? `the object would have been ${LETTERS[maskMembers(st.mask)[0]]}, found in ${app.game.history.length} ${app.game.history.length === 1 ? 'shot' : 'shots'}`
+      : `${st.count} arrangements would still fit`;
+    app.branch = {
+      from,
+      note: `If shot ${turn + 1} had read ${r} instead of ${actual}, and your later beams were fired again with the machine answering afresh, ${outcome}.`,
+    };
+    app.screen = 'reveal';
+    setHash();
+  },
+  'branch-back': () => {
+    app.game = decodeTranscript(ctx, app.branch.from);
+    app.branch = null;
+    setHash();
+  },
+  'start-design': () => {
+    app.screen = 'design';
+    app.pins = [];
+    app.selected = null;
+    app.hint = null;
+    app.error = null;
+    history.replaceState(null, '', location.pathname);
+    $('#desk').focus({ preventScroll: true });
+  },
+  'design-random': () => {
+    const ids = beams.map((b) => b.id);
+    const pick = new Set();
+    while (pick.size < 3) pick.add(ids[Math.floor(Math.random() * ids.length)]);
+    app.design = [...pick];
+  },
+  'design-clear': () => {
+    app.design = [];
   },
   'count-help': () => {
     app.countForMe = !app.countForMe;

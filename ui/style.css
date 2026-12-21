@@ -145,6 +145,14 @@ details.all-beams select { width: 100%; margin-top: 0.4rem; }
 code, .transcript { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
 .transcript { background: var(--bench); padding: 0.5rem; border-radius: 3px; display: block; }
 
+button.link { border: 0; padding: 0 0.2rem; color: var(--cyan); text-decoration: underline; font-size: 0.8rem; }
+.whatif { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; }
+.slots { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
+.slot { display: grid; gap: 0.2rem; font-size: var(--step--1); color: var(--ivory-dim); }
+.slot select { width: 100%; }
+.card .sig { color: var(--cyan); }
+.card.collides .front { border-color: var(--rose); border-style: dashed; }
+
 /* Cards */
 .worlds { padding: 0 clamp(1rem, 4vw, 2.5rem) 2rem; }
 .worlds h2 { font-size: var(--step-1); }

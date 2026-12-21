@@ -108,3 +108,9 @@ test('deliberate damage: a wasted beam is charged, so a losing strategy is detec
   assert.ok(wasted.cost > solver.depth(mask));
   assert.ok(!solver.bestBeams(mask).includes(A));
 });
+
+test('78 of the 82 first beams keep a three-shot win; 4 already lose', () => {
+  const costs = solver.allowed.map((id) => solver.evaluate(FULL_MASK, id).cost);
+  assert.equal(costs.filter((c) => c === 3).length, 78);
+  assert.equal(costs.filter((c) => c === 4).length, 4);
+});
