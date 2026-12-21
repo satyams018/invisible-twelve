@@ -8,8 +8,15 @@ import { reading } from '../core/beams.js';
 import { strategyTree } from '../core/strategy.js';
 import { createContext, solverFor } from '../core/session.js';
 import { project, cubeSVG, layersSVG } from '../ui/iso.js';
+import { shortcutHint } from '../ui/shortcuts.js';
 
 const ctx = createContext();
+
+test('shortcutHint names the keys bound on the play and reverse screens only', () => {
+  assert.match(shortcutHint('play'), /F fires.*U undoes/);
+  assert.match(shortcutHint('reverse'), /0 to 3.*U undoes/);
+  for (const screen of ['intro', 'reveal', 'design']) assert.equal(shortcutHint(screen), '');
+});
 
 test('the projection keeps every pair of cell centres at least half a cell apart', () => {
   const pts = [];

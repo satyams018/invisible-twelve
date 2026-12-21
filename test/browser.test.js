@@ -64,6 +64,13 @@ test('a tampered link is refused with a clear message, not replayed', opts, asyn
   assert.match(html, /Twelve different objects/);
 });
 
+test('a reverse link draws the beam the machine is asking about on the cube', opts, async () => {
+  const html = await dom('#g=v1%3Bclassic%3Breverse%3B000-011-022%3A1');
+  assert.match(html, /Beam 2: /);
+  assert.equal((html.match(/class="beam preview"/g) ?? []).length, 1);
+  assert.match(html, /U undoes the last answer/);
+});
+
 test('the print deck renders twelve cards and the playbook', opts, async () => {
   const html = await dom('print.html');
   assert.equal((html.match(/class="card"/g) ?? []).length, 12);
