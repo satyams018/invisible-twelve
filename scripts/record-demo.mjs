@@ -77,7 +77,17 @@ async function js(expr) {
 
 async function go(path) {
   await send('Page.navigate', { url: new URL(path, BASE).href });
-  await sleep(900);
+  // Wait until the page has rendered (desk or print sheet), not a fixed delay:
+  // the module graph can take longer than a second on a cold start.
+  for (let t = 0; t < 100; t++) {
+    await sleep(100);
+    const ready = await send('Runtime.evaluate', {
+      expression: "document.readyState === 'complete' && !!document.querySelector('#desk button, .card, main svg')",
+      returnByValue: true,
+    }).catch(() => null);
+    if (ready?.result?.value) return sleep(300);
+  }
+  throw new Error(`page did not render: ${path}`);
 }
 
 const CAPTION_CSS = `position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;max-width:1000px;
